@@ -262,25 +262,36 @@
     const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
     const fov = 2.08;
 
+    const multiTier = n >= 10;
+
     for (let i = 0; i < n; i++) {
       const el = photoCardEls[i];
       const frac = n > 1 ? i / (n - 1) : 0.5;
 
       // Tree Mode: hanging Polaroid ornaments spiraling gently around the boughs
-      const h = 0.16 + frac * 0.64;
+      const h = 0.10 + frac * 0.72;
       const treeAngle = i * 2.39996 + 0.55;
-      const treeR = treeEnvRadius(h) + 0.28;
+      const treeR = treeEnvRadius(h) + (multiTier ? 0.24 : 0.28);
       const tx = Math.cos(treeAngle) * treeR;
       const ty = -1.52 + h * 3.5 + Math.sin(cam.time * 1.4 + i) * 0.04;
       const tz = Math.sin(treeAngle) * treeR;
 
-      // Galaxy Mode: 3D orbital gallery adapted cleanly for both landscape & portrait screens
-      const galAngle = (i / Math.max(1, n)) * Math.PI * 2 + cam.time * 0.09;
+      // Galaxy Mode: staggered 2-tier 3D orbital gallery when 10+ photos so every card breathes
+      const tier = multiTier ? i % 2 : 0;
+      const tierCount = multiTier ? Math.ceil(n / 2) : n;
+      const tierIdx = multiTier ? Math.floor(i / 2) : i;
+      const galAngle =
+        (tierIdx / Math.max(1, tierCount)) * Math.PI * 2 +
+        tier * (Math.PI / Math.max(1, tierCount)) +
+        cam.time * (tier === 0 ? 0.085 : -0.065);
       const galR = cam.isPortrait
-        ? 1.46 + (i % 2 === 0 ? 0.12 : -0.10)
-        : 2.42 + (i % 2 === 0 ? 0.24 : -0.18);
+        ? (tier === 0 ? 1.52 : 1.24)
+        : (tier === 0 ? 2.68 : 2.15);
       const gx = Math.cos(galAngle) * galR;
-      const gy = Math.sin(i * 1.45 + cam.time * 0.55) * (cam.isPortrait ? 0.85 : 0.58) + 0.05;
+      const baseTierY = multiTier ? (tier === 0 ? 0.58 : -0.58) : 0.05;
+      const gy =
+        baseTierY +
+        Math.sin(i * 1.35 + cam.time * 0.55) * (cam.isPortrait ? 0.42 : 0.28);
       const gz = Math.sin(galAngle) * galR;
 
       const wx = tx + (gx - tx) * sc;
@@ -308,11 +319,17 @@
       const px = (ndcX * 0.5 + 0.5) * cam.width;
       const py = (0.5 - ndcY * 0.5) * cam.height;
 
-      const depthNorm = smoothstep(-2.4, 2.2, rz);
-      const modeScale = (cam.isPortrait ? 0.52 : 0.56) + sc * (cam.isPortrait ? 0.68 : 0.64);
+      const depthNorm = smoothstep(-2.6, 2.4, rz);
+      const treeBaseScale = multiTier
+        ? (cam.isPortrait ? 0.36 : 0.40)
+        : (cam.isPortrait ? 0.52 : 0.56);
+      const galBoost = multiTier
+        ? (cam.isPortrait ? 0.56 : 0.58)
+        : (cam.isPortrait ? 0.68 : 0.64);
+      const modeScale = treeBaseScale + sc * galBoost;
       const scale = Math.max(
-        0.26,
-        Math.min(1.6, invZ * cam.camDist * 0.82 * modeScale)
+        0.24,
+        Math.min(1.45, invZ * cam.camDist * 0.82 * modeScale)
       );
       const tilt =
         (i % 2 === 0 ? 1 : -1) * (5.5 - sc * 2.5) + Math.sin(cam.time * 1.1 + i) * 1.6;

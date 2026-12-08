@@ -18,12 +18,22 @@ window.NOEL_CONFIG = {
     "祝眉目舒展，顺问冬安。",
   ],
 
-  // 4. 你的专属照片墙（把照片文件放进 ./photos/ 文件夹后，在这里填路径和配文）
-  //    支持 jpg / jpeg / png / webp；如果留空 []，会自动展示内置的 6 张冬日氛围插画。
-  //    示例（取消下面注释并替换成你的文件名即可）：
+  // 4. 你的专属 15 张照片墙（可随时修改每张照片的 title / sub 配文）
   photos: [
-    // { src: "./photos/01.jpg", title: "初雪的约定", sub: "2026.12.24" },
-    // { src: "./photos/02.jpg", title: "一起看过的夜景", sub: "WINTER EVE" },
-    // { src: "./photos/03.jpg", title: "温暖的冬日", sub: "ALWAYS" },
+    { src: "./photos/01.jpg", title: "No.01", sub: "WINTER MEMORY · 01" },
+    { src: "./photos/02.jpg", title: "No.02", sub: "WINTER MEMORY · 02" },
+    { src: "./photos/03.jpg", title: "No.03", sub: "WINTER MEMORY · 03" },
+    { src: "./photos/04.jpg", title: "No.04", sub: "WINTER MEMORY · 04" },
+    { src: "./photos/05.jpg", title: "No.05", sub: "WINTER MEMORY · 05" },
+    { src: "./photos/06.jpg", title: "No.06", sub: "WINTER MEMORY · 06" },
+    { src: "./photos/07.jpg", title: "No.07", sub: "WINTER MEMORY · 07" },
+    { src: "./photos/08.jpg", title: "No.08", sub: "WINTER MEMORY · 08" },
+    { src: "./photos/09.jpg", title: "No.09", sub: "WINTER MEMORY · 09" },
+    { src: "./photos/10.jpg", title: "No.10", sub: "WINTER MEMORY · 10" },
+    { src: "./photos/11.jpg", title: "No.11", sub: "WINTER MEMORY · 11" },
+    { src: "./photos/12.jpg", title: "No.12", sub: "WINTER MEMORY · 12" },
+    { src: "./photos/13.jpg", title: "No.13", sub: "WINTER MEMORY · 13" },
+    { src: "./photos/14.jpg", title: "No.14", sub: "WINTER MEMORY · 14" },
+    { src: "./photos/15.jpg", title: "No.15", sub: "WINTER MEMORY · 15" },
   ],
 };
