@@ -46,12 +46,85 @@ body {
   cursor: grabbing;
 }
 
-#scene-canvas {
+#scene-canvas,
+#magic-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+
+#magic-canvas {
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* =========================================================
+   Minimal Floating Top-Right Music Disc Orb
+   ========================================================= */
+.music-orb {
+  position: absolute;
+  top: max(18px, calc(env(safe-area-inset-top) + 12px));
+  right: max(18px, calc(env(safe-area-inset-right) + 12px));
+  z-index: 22;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 210, 232, 0.24);
+  background: rgba(16, 10, 18, 0.36);
+  color: rgba(255, 232, 244, 0.78);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: opacity 0.35s ease, border-color 0.35s ease, transform 0.25s ease, color 0.3s ease;
+  opacity: 0.62;
+}
+
+.music-orb:hover {
+  opacity: 0.98;
+  border-color: rgba(255, 165, 212, 0.58);
+  color: #ffffff;
+}
+
+.music-orb.playing {
+  opacity: 0.56;
+  border-color: rgba(255, 165, 212, 0.42);
+  box-shadow: 0 0 18px rgba(255, 118, 182, 0.28);
+  animation: orb-spin 11s linear infinite;
+}
+
+.music-orb.waiting {
+  opacity: 0.84;
+  animation: orb-pulse 2.2s ease-in-out infinite;
+}
+
+.music-orb.muted {
+  opacity: 0.32;
+}
+
+.music-orb.muted::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 1.5px;
+  background: rgba(255, 210, 232, 0.85);
+  transform: rotate(-45deg);
+}
+
+@keyframes orb-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orb-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 138, 198, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 138, 198, 0);
+  }
 }
 
 /* =========================================================

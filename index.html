@@ -16,12 +16,15 @@
     href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261209a" />
+  <link rel="stylesheet" href="./style.css?v=20261209c" />
 </head>
 <body>
   <main class="stage" id="stage">
     <!-- Full-bleed WebGL 3D Luminous Particle Canvas -->
     <canvas id="scene-canvas" aria-label="3D 粒子圣诞树"></canvas>
+
+    <!-- Lightweight 2D Magic Overlay: Shooting Stars & Fingertip Stardust Trail -->
+    <canvas id="magic-canvas" aria-hidden="true"></canvas>
 
     <!-- 3D Perspective-Projected Polaroid Photo Wall -->
     <div class="photo-stage" id="photo-stage" aria-label="圣诞照片墙"></div>
@@ -42,6 +45,21 @@
       <div class="greeting-poem" id="greeting-poem"></div>
     </section>
 
+    <!-- Minimal Top-Right Floating Music Disc Icon (Auto-starts softly on first touch) -->
+    <button
+      type="button"
+      class="music-orb"
+      id="music-orb"
+      aria-label="背景圣诞音乐开关"
+      title="轻点开启或静音圣诞音乐"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="17" cy="16" r="3" />
+      </svg>
+    </button>
+
     <!-- Invisible Hit Target over the Base Gift Box (Tap to Replay Opening) -->
     <button
       type="button"
@@ -50,7 +68,7 @@
       aria-label="轻点礼盒重播开场动画"
     ></button>
 
-    <!-- Whisper-Subtle Poetic Interaction Hint (No buttons, no clutter) -->
+    <!-- Whisper-Subtle Poetic Interaction Hint -->
     <p class="whisper-hint" id="whisper-hint" aria-live="polite"></p>
 
     <!-- Tap-to-Focus Polaroid Memory Spotlight (Supports Mobile Swipe) -->
@@ -67,15 +85,16 @@
         </figcaption>
         <div class="spotlight-nav">
           <button type="button" class="spotlight-nav-btn" id="btn-photo-prev" aria-label="上一张">‹</button>
-          <span class="spotlight-index" id="spotlight-index">1 / 6</span>
+          <span class="spotlight-index" id="spotlight-index">1 / 15</span>
           <button type="button" class="spotlight-nav-btn" id="btn-photo-next" aria-label="下一张">›</button>
         </div>
       </figure>
     </div>
   </main>
 
-  <script src="./config.js?v=20261209a"></script>
-  <script src="./noel-engine.js?v=20261209a"></script>
-  <script src="./photo-wall.js?v=20261209a"></script>
+  <script src="./config.js?v=20261209c"></script>
+  <script src="./noel-engine.js?v=20261209c"></script>
+  <script src="./photo-wall.js?v=20261209c"></script>
+  <script src="./audio-magic.js?v=20261209c"></script>
 </body>
 </html>

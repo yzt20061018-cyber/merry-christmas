@@ -18,7 +18,11 @@ window.NOEL_CONFIG = {
     "祝眉目舒展，顺问冬安。",
   ],
 
-  // 4. 你的专属 15 张照片墙（可随时修改每张照片的 title / sub 配文）
+  // 4. 背景圣诞音乐（已内置原创编配《平安夜》冬日八音盒+钢琴立体声配乐；
+  //    你也可以把自己的 .mp3 放到 ./audio/ 目录并改这里的文件名）
+  music: "./audio/christmas-eve.mp3",
+
+  // 5. 你的专属 15 张照片墙（可随时修改每张照片的 title / sub 配文）
   photos: [
     { src: "./photos/01.jpg", title: "No.01", sub: "WINTER MEMORY · 01" },
     { src: "./photos/02.jpg", title: "No.02", sub: "WINTER MEMORY · 02" },

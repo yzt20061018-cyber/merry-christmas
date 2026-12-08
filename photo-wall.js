@@ -288,7 +288,7 @@
         ? (tier === 0 ? 1.52 : 1.24)
         : (tier === 0 ? 2.68 : 2.15);
       const gx = Math.cos(galAngle) * galR;
-      const baseTierY = multiTier ? (tier === 0 ? 0.58 : -0.58) : 0.05;
+      const baseTierY = multiTier ? (tier === 0 ? 0.72 : -0.68) : 0.05;
       const gy =
         baseTierY +
         Math.sin(i * 1.35 + cam.time * 0.55) * (cam.isPortrait ? 0.42 : 0.28);

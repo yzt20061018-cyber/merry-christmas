@@ -138,16 +138,17 @@
     const k = isCompactDevice ? 0.56 : 1.0;
 
     const N_TREE = Math.round(56000 * k);
-    const N_SPARKLE = Math.round(2400 * k);
-    const N_RIBBON = Math.round(9600 * k);
-    const N_HEART = Math.round(2800 * k);
-    const N_GIFT = Math.round(1700 * k);
-    const N_FLOOR = Math.round(7600 * k);
+    const N_SPARKLE = Math.round(2800 * k);
+    const N_RIBBON = Math.round(9800 * k);
+    const N_HEART = Math.round(2900 * k);
+    const N_GIFT = Math.round(2400 * k);
+    const N_FLOOR = Math.round(7800 * k);
     const N_COMET = Math.round(2800 * k);
     const N_SNOW = Math.round(2400 * k);
+    const N_EMBERS = Math.round(480 * k);
 
     const total =
-      N_TREE + N_SPARKLE + N_RIBBON + N_HEART + N_GIFT + N_FLOOR + N_COMET + N_SNOW;
+      N_TREE + N_SPARKLE + N_RIBBON + N_HEART + N_GIFT + N_FLOOR + N_COMET + N_SNOW + N_EMBERS;
 
     const aTarget = new Float32Array(total * 3);
     const aNebula = new Float32Array(total * 3);
@@ -198,8 +199,8 @@
       return [Math.cos(a) * rad, ny, Math.sin(a) * rad];
     }
 
-    const Y_BOTTOM = -1.52;
-    const Y_TOP = 1.98;
+    const Y_BOTTOM = -1.46;
+    const Y_TOP = 2.00;
     const TREE_H = Y_TOP - Y_BOTTOM;
     const mobileBoost = isCompactDevice ? 1.18 : 1.0;
 
@@ -287,7 +288,7 @@
       );
     }
 
-    /* ---- B. Crisp 4-Point Crystal Sparkles ---- */
+    /* ---- B. Crisp 4-Point Crystal Sparkles + Warm Champagne-Gold Fairy Lights ---- */
     for (let i = 0; i < N_SPARKLE; i++) {
       const h = clamp(1.0 - Math.pow(rand(), 0.62), 0.02, 0.99);
       const tierIdx = Math.floor(h * NUM_TIERS);
@@ -299,7 +300,25 @@
         treeEnvelopeRadius(h) * (0.76 + 0.32 * Math.pow(lobe, 1.2)) * (0.84 + 0.2 * rand());
       const droop = -0.18 * (1.0 - 0.5 * h) * (0.65 + 0.5 * lobe);
 
-      const isPink = rand() < 0.45;
+      const paletteRoll = rand();
+      let cr, cg, cb;
+      if (paletteRoll < 0.28) {
+        // Warm champagne-gold fairy lights nestled in frosted pink pine boughs
+        cr = 1.62;
+        cg = 1.28;
+        cb = 0.76;
+      } else if (paletteRoll < 0.64) {
+        // Rose-pink crystal glint
+        cr = 1.52;
+        cg = 0.88;
+        cb = 1.20;
+      } else {
+        // Pure frost-white diamond sparkle
+        cr = 1.48;
+        cg = 1.40;
+        cb = 1.50;
+      }
+
       const [nx, ny, nz] = sampleNebulaDisc();
       const sAng = rand() * Math.PI * 2;
 
@@ -308,10 +327,10 @@
         Y_BOTTOM + h * TREE_H + droop,
         Math.sin(theta) * r,
         nx, ny, nz,
-        (isPink ? 1.48 : 1.45) * mobileBoost,
-        (isPink ? 0.9 : 1.38) * mobileBoost,
-        (isPink ? 1.18 : 1.46) * mobileBoost,
-        (3.8 + rand() * 4.4) * mobileBoost,
+        cr * mobileBoost,
+        cg * mobileBoost,
+        cb * mobileBoost,
+        (3.8 + rand() * 4.6) * mobileBoost,
         0, h, rand() * 6.283,
         1, Math.cos(sAng), (rand() - 0.5) * 1.4, Math.sin(sAng)
       );
@@ -354,10 +373,27 @@
       );
     }
 
-    /* ---- D. 3D Sparkling Particle Heart Topper ---- */
+    /* ---- D. 3D Sparkling Particle Heart Topper + Crystal Jewel Core ---- */
     const HEART_Y = Y_TOP + 0.21;
-    const HEART_SCALE = 0.0172;
+    const HEART_SCALE = 0.0176;
     for (let i = 0; i < N_HEART; i++) {
+      // Reserve last 24 points for radiant 4-point diamond jewel glint at heart center
+      if (i >= N_HEART - 24) {
+        const a = rand() * Math.PI * 2;
+        const dr = rand() * 0.05;
+        pushParticle(
+          Math.cos(a) * dr,
+          HEART_Y + 0.03 + Math.sin(a) * dr,
+          (rand() - 0.5) * 0.03,
+          0, HEART_Y + 0.5, 0,
+          1.75 * mobileBoost, 1.42 * mobileBoost, 1.62 * mobileBoost,
+          (5.5 + rand() * 5.2) * mobileBoost,
+          2, rand(), rand() * 6.283,
+          1, 0, 0, 0
+        );
+        continue;
+      }
+
       const t = rand() * Math.PI * 2;
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy =
@@ -368,11 +404,11 @@
       const maxDepth = Math.sqrt(Math.max(0.02, 1.0 - fill * fill * 0.82)) * 4.4;
       const hz = (rand() - 0.5) * 2.0 * maxDepth;
 
-      const rimBoost = onRim ? 1.05 : 0.45;
+      const rimBoost = onRim ? 1.08 : 0.45;
       const sparkle = rand() < 0.14;
-      const cr = (1.32 + 0.38 * rimBoost) * (sparkle ? 1.15 : 1.0) * mobileBoost;
-      const cg = (0.36 + 0.46 * rimBoost) * (sparkle ? 1.38 : 1.0) * mobileBoost;
-      const cb = (0.76 + 0.4 * rimBoost) * (sparkle ? 1.22 : 1.0) * mobileBoost;
+      const cr = (1.34 + 0.4 * rimBoost) * (sparkle ? 1.15 : 1.0) * mobileBoost;
+      const cg = (0.38 + 0.46 * rimBoost) * (sparkle ? 1.38 : 1.0) * mobileBoost;
+      const cb = (0.78 + 0.4 * rimBoost) * (sparkle ? 1.22 : 1.0) * mobileBoost;
 
       pushParticle(
         hx * fill * HEART_SCALE,
@@ -386,42 +422,56 @@
       );
     }
 
-    /* ---- E. Silver-White 3D Gift Box with Pink Bow at Base ---- */
-    const GIFT_Y = -1.87;
-    const GIFT_Z_FWD = 0.46;
-    const GW = 0.165;
-    const GH = 0.155;
+    /* ---- E. Luxury 3-Box Gift Cluster at Base (Hero Silver + Gold & Blush Minis) ---- */
+    const GIFT_Y = -1.86;
+    const giftSpecs = [
+      // Hero center silver-white gift box with neon-pink bow (opens on gift.open())
+      { cx: 0.0, cz: 0.50, gw: 0.17, gh: 0.16, rot: 0.35, frac: 0.62,
+        boxCol: [0.98, 0.96, 1.06], ribCol: [1.42, 0.52, 0.90], canOpen: true },
+      // Left companion warm champagne-gold mini gift with rose bow
+      { cx: -0.35, cz: 0.36, gw: 0.105, gh: 0.11, rot: -0.42, frac: 0.19,
+        boxCol: [1.18, 0.96, 0.68], ribCol: [1.38, 0.50, 0.84], canOpen: false },
+      // Right companion blush-pink mini gift with frosted white bow
+      { cx: 0.35, cz: 0.30, gw: 0.115, gh: 0.095, rot: 0.62, frac: 0.19,
+        boxCol: [1.16, 0.72, 0.94], ribCol: [1.28, 1.22, 1.32], canOpen: false },
+    ];
+
     for (let i = 0; i < N_GIFT; i++) {
+      const f = i / N_GIFT;
+      const spec = f < 0.62 ? giftSpecs[0] : (f < 0.81 ? giftSpecs[1] : giftSpecs[2]);
+      const GW = spec.gw;
+      const GH = spec.gh;
       let tx = 0, ty = 0, tz = 0;
-      let cr = 0.96, cg = 0.96, cb = 1.04;
-      let size = 1.8 + rand() * 1.4;
+      let cr = spec.boxCol[0], cg = spec.boxCol[1], cb = spec.boxCol[2];
+      let size = 1.85 + rand() * 1.4;
       let isLid = 0;
 
       const part = rand();
+      const ribHalf = GW * 0.2;
       if (part < 0.54) {
         const face = Math.floor(rand() * 5);
         const u = (rand() - 0.5) * 2.0;
         const v = rand();
-        const edgeU = rand() < 0.3 ? (u < 0 ? -0.98 : 0.98) : u;
+        const edgeU = rand() < 0.34 ? (u < 0 ? -0.98 : 0.98) : u;
         if (face === 0) { tx = edgeU * GW; ty = GIFT_Y + v * GH; tz = GW; }
         else if (face === 1) { tx = edgeU * GW; ty = GIFT_Y + v * GH; tz = -GW; }
         else if (face === 2) { tx = GW; ty = GIFT_Y + v * GH; tz = edgeU * GW; }
         else if (face === 3) { tx = -GW; ty = GIFT_Y + v * GH; tz = edgeU * GW; }
         else { tx = u * GW; ty = GIFT_Y; tz = (rand() - 0.5) * 2.0 * GW; }
 
-        if (Math.abs(tx) < 0.032 || Math.abs(tz) < 0.032) {
-          cr = 1.32; cg = 0.48; cb = 0.84; size += 0.55;
+        if (Math.abs(tx) < ribHalf || Math.abs(tz) < ribHalf) {
+          cr = spec.ribCol[0]; cg = spec.ribCol[1]; cb = spec.ribCol[2]; size += 0.55;
         } else {
           const eb =
             Math.abs(Math.abs(tx) - GW) < 0.02 || Math.abs(Math.abs(tz) - GW) < 0.02
-              ? 1.22
-              : 0.82;
-          cr = 0.94 * eb; cg = 0.92 * eb; cb = 1.0 * eb;
+              ? 1.24
+              : 0.84;
+          cr *= eb; cg *= eb; cb *= eb;
         }
       } else if (part < 0.78) {
-        isLid = 1;
+        isLid = spec.canOpen ? 1 : 0;
         const LW = GW * 1.08;
-        const LH = 0.042;
+        const LH = GH * 0.27;
         if (rand() < 0.62) {
           tx = (rand() - 0.5) * 2.0 * LW;
           tz = (rand() - 0.5) * 2.0 * LW;
@@ -435,30 +485,31 @@
           else { tx = -LW; tz = u; }
           ty = GIFT_Y + GH + rand() * LH;
         }
-        if (Math.abs(tx) < 0.036 || Math.abs(tz) < 0.036) {
-          cr = 1.38; cg = 0.54; cb = 0.88; size += 0.55;
+        if (Math.abs(tx) < ribHalf * 1.1 || Math.abs(tz) < ribHalf * 1.1) {
+          cr = spec.ribCol[0] * 1.05; cg = spec.ribCol[1] * 1.05; cb = spec.ribCol[2] * 1.05;
+          size += 0.55;
         } else {
-          cr = 1.05; cg = 1.02; cb = 1.1;
+          cr *= 1.08; cg *= 1.08; cb *= 1.08;
         }
       } else {
-        isLid = 1;
+        isLid = spec.canOpen ? 1 : 0;
         const a = rand() * Math.PI * 2;
-        const bowR = 0.1 * Math.abs(Math.sin(2.0 * a)) + 0.018;
+        const bowR = GW * 0.62 * Math.abs(Math.sin(2.0 * a)) + 0.014;
         tx = Math.cos(a) * bowR;
-        tz = Math.sin(a) * bowR * 0.58 + (rand() - 0.5) * 0.032;
-        ty = GIFT_Y + GH + 0.048 + Math.abs(Math.sin(a * 2.0)) * 0.068 + (rand() - 0.5) * 0.015;
-        cr = 1.48; cg = 0.6; cb = 0.96;
+        tz = Math.sin(a) * bowR * 0.58 + (rand() - 0.5) * 0.025;
+        ty = GIFT_Y + GH + GH * 0.30 + Math.abs(Math.sin(a * 2.0)) * (GH * 0.44) + (rand() - 0.5) * 0.012;
+        cr = spec.ribCol[0] * 1.08; cg = spec.ribCol[1] * 1.08; cb = spec.ribCol[2] * 1.08;
         size = 1.9 + rand() * 1.6;
       }
 
-      const ca = Math.cos(0.35), sa = Math.sin(0.35);
-      const rx = tx * ca - tz * sa;
-      const rz = tx * sa + tz * ca + GIFT_Z_FWD;
+      const ca = Math.cos(spec.rot), sa = Math.sin(spec.rot);
+      const rx = tx * ca - tz * sa + spec.cx;
+      const rz = tx * sa + tz * ca + spec.cz;
 
       pushParticle(
         rx, ty, rz, rx, ty, rz,
         cr * mobileBoost, cg * mobileBoost, cb * mobileBoost,
-        size * mobileBoost, 3, rand(), rand() * 6.283,
+        size * mobileBoost, 3, spec.canOpen ? 0.0 : 0.6, rand() * 6.283,
         0, 0, 0, isLid
       );
     }
@@ -584,6 +635,28 @@
       );
     }
 
+    /* ---- I. Dreamy Rising Wish Embers / Warm Bokeh Fireflies (role = 7) ---- */
+    for (let i = 0; i < N_EMBERS; i++) {
+      const ang = rand() * Math.PI * 2;
+      const rad = 1.05 + rand() * 2.35;
+      const isGold = rand() < 0.45;
+      pushParticle(
+        Math.cos(ang) * rad,
+        -1.9 + rand() * 4.6,
+        Math.sin(ang) * rad,
+        0, 0, 0,
+        (isGold ? 1.25 : 1.20) * mobileBoost,
+        (isGold ? 0.96 : 0.52) * mobileBoost,
+        (isGold ? 0.56 : 0.88) * mobileBoost,
+        (4.2 + rand() * 5.8) * mobileBoost,
+        7, rand(), rand() * 6.283,
+        2, // shapeType = 2 -> silky soft bokeh orb
+        0.16 + rand() * 0.24, // upward rise speed
+        rad,
+        ang
+      );
+    }
+
     return { total, aTarget, aNebula, aColor, aMeta, aExtra };
   }
 
@@ -609,6 +682,7 @@
     uniform float uCamY;
     uniform float uOffsetX;
     uniform float uScatter;
+    uniform float uBeat;
 
     varying vec3 vColor;
     varying float vAlpha;
@@ -684,9 +758,11 @@
           pos = rotY(pos, rotAngle);
 
           float frontShade = mix(0.32, 1.12, smoothstep(-0.90, 0.55, pos.z));
-          float pulse = 0.92 + 0.08 * sin(uTime * 2.2 - prog * 12.0 + seed);
-          col *= (frontShade * pulse + headBoost * 1.15);
-          size *= (1.0 + headBoost * 0.65);
+          // Flowing liquid-starlight shimmer ascending smoothly along the ribbon
+          float flowWave = 0.86 + 0.28 * pow(0.5 + 0.5 * sin(prog * 22.0 - uTime * 2.8), 3.0);
+          float pulse = (0.92 + 0.08 * sin(uTime * 2.2 - prog * 12.0 + seed)) * flowWave;
+          col *= (frontShade * pulse + headBoost * 1.15 + uBeat * 0.24);
+          size *= (1.0 + headBoost * 0.65 + uBeat * 0.08);
           alpha = appear * frontShade;
         }
       } else if (role < 2.5) {
@@ -695,25 +771,26 @@
           float settle = easeOut(heartT);
           vec3 swirl = rotY(aNebula, (1.0 - settle) * 5.0);
           pos = mix(swirl, aTarget, settle);
-          float beat = 1.0 + 0.028 * sin(uTime * 2.6);
+          float beat = 1.0 + 0.028 * sin(uTime * 2.6) + uBeat * 0.045;
           pos.xz *= beat;
-          pos.y = 2.19 + (pos.y - 2.19) * beat;
+          pos.y = 2.21 + (pos.y - 2.21) * beat;
           pos = rotY(pos, sin(uTime * 0.85) * 0.22 + uUserRotY);
 
           float ignFlash = exp(-pow((heartT - 0.72) * 5.0, 2.0));
-          col *= (0.98 + 0.55 * ignFlash);
+          col *= (0.98 + 0.55 * ignFlash + uBeat * 0.26);
           float tw = 0.76 + 0.24 * sin(uTime * 4.2 + seed * 6.0);
           alpha = smoothstep(0.0, 0.35, heartT) * tw;
         }
       } else if (role < 3.5) {
-        float intro = ss(0.0, 0.75, uTime);
+        // Hero box appears at t=0; companion mini gifts materialize gracefully as the tree finishes
+        float intro = prog < 0.3 ? ss(0.0, 0.75, uTime) : ss(7.2, 8.8, uTime);
         float lidOpen = ss(1.50, 1.95, uTime) * (1.0 - ss(3.30, 4.40, uTime));
         if (aExtra.w > 0.5) {
           pos.y += lidOpen * 0.14;
           pos.x += lidOpen * 0.03;
         }
         float openGlow = exp(-pow((uTime - 1.95) * 1.6, 2.0));
-        col += vec3(0.45, 0.20, 0.35) * openGlow;
+        col += vec3(0.45, 0.20, 0.35) * openGlow * (prog < 0.3 ? 1.0 : 0.25);
         pos = rotY(pos, uUserRotY);
         alpha = intro * 0.98;
       } else if (role < 4.5) {
@@ -723,6 +800,9 @@
         alpha = max(initHalo, ringAppear * 0.95);
         if (alpha > 0.001) {
           pos = rotY(aTarget, -uTime * 0.08 + uRotY * 0.35);
+          // Outward expanding starlight ripple wave across concentric floor rings
+          float ripple = exp(-pow(fract(prog - uTime * 0.13) - 0.5, 2.0) * 18.0) * (0.42 + uBeat * 0.45);
+          col *= (1.0 + ripple);
           alpha *= (0.80 + 0.20 * sin(uTime * 1.8 + seed * 4.0));
         }
       } else if (role < 5.5) {
@@ -766,13 +846,26 @@
             alpha = appear * absorb * 0.88;
           }
         }
-      } else {
+      } else if (role < 6.5) {
         float speed = aExtra.y;
         float sway = aExtra.z;
         float yWrap = mod(aTarget.y - uTime * speed + 4.75, 9.5) - 4.75;
         float xSway = aTarget.x + sin(uTime * 0.55 + seed) * sway;
         pos = vec3(xSway, yWrap, aTarget.z);
         alpha = 0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0);
+      } else {
+        // Role 7: Dreamy rising warm bokeh wish embers spiraling gently around the tree
+        float appear = ss(6.2, 9.8, uTime);
+        float rise = aExtra.y;
+        float rad = aExtra.z * (1.0 + uScatter * 0.65);
+        float ang = aExtra.w + uTime * 0.16 + sin(uTime * 0.5 + seed) * 0.25;
+        float cycle = fract(prog + uTime * rise * 0.16);
+        float y = -1.9 + cycle * 4.7;
+        pos = vec3(cos(ang) * rad, y, sin(ang) * rad);
+        pos = rotY(pos, uUserRotY * 0.85);
+        float edgeFade = sin(cycle * 3.14159265);
+        float flicker = 0.55 + 0.45 * sin(uTime * 2.4 + seed * 4.0);
+        alpha = appear * edgeFade * flicker * (0.48 + uBeat * 0.25);
       }
 
       // Smooth GPU Galaxy Scatter Morph (Double-tap: Tree <-> Starfield Photo Galaxy)
@@ -799,7 +892,8 @@
       }
 
       vec3 camP = pos;
-      if (role < 5.5) {
+      bool isTreeSpace = (role < 5.5 || role > 6.5);
+      if (isTreeSpace) {
         camP = rotX(camP, uPitch);
       }
       camP.z -= uCamDist;
@@ -808,7 +902,7 @@
       float fov = 2.08;
       float invZ = 1.0 / max(0.35, -camP.z);
       vec2 ndc = vec2(
-        (camP.x * fov / uAspect) * invZ + (role < 5.5 ? uOffsetX : 0.0),
+        (camP.x * fov / uAspect) * invZ + (isTreeSpace ? uOffsetX : 0.0),
         (camP.y * fov) * invZ
       );
 
@@ -838,7 +932,11 @@
       if (d2 > 1.0) discard;
 
       float mask;
-      if (vShape > 0.5) {
+      if (vShape > 1.5) {
+        // Silky soft depth-of-field bokeh orb (for rising wish embers)
+        float soft = exp(-d2 * 2.4) * 0.68 + exp(-d2 * 7.5) * 0.32;
+        mask = soft * smoothstep(1.0, 0.2, d2);
+      } else if (vShape > 0.5) {
         float ax = abs(p.x);
         float ay = abs(p.y);
         float crossRay =
@@ -906,7 +1004,12 @@
       vec3 tight = texture2D(uBloomTight, vUv).rgb;
       vec3 wide = texture2D(uBloomWide, vUv).rgb;
 
-      vec3 hdr = base * 1.02 + tight * 0.62 + wide * 0.52;
+      vec3 hdr = base * 1.03 + tight * 0.65 + wide * 0.56;
+      // Whisper-subtle midnight rose-plum atmospheric mist at base horizon (outer sky stays jet black)
+      vec2 mistP = (vUv - vec2(0.45, 0.18)) * vec2(1.15, 2.35);
+      float mist = exp(-dot(mistP, mistP) * 3.8);
+      hdr += vec3(0.065, 0.018, 0.044) * mist;
+
       vec3 mapped = 1.0 - exp(-hdr * 1.18);
       mapped = pow(mapped, vec3(0.95));
 
@@ -1106,6 +1209,7 @@
     uCamY: gl.getUniformLocation(particleProg, "uCamY"),
     uOffsetX: gl.getUniformLocation(particleProg, "uOffsetX"),
     uScatter: gl.getUniformLocation(particleProg, "uScatter"),
+    uBeat: gl.getUniformLocation(particleProg, "uBeat"),
   };
 
   let fboScene = null, fboBloomA = null, fboBloomB = null, fboBloomC = null, fboBloomD = null;
@@ -1174,6 +1278,7 @@
     zoom: 1.0,
     targetScatter: 0.0,
     scatter: 0.0,
+    beat: 0.0,
   };
 
   const frameListeners = [];
@@ -1204,8 +1309,8 @@
     const baseDistGalaxy = isPortrait ? Math.max(6.8, 3.85 / Math.max(0.42, aspect)) : 6.25;
     const baseDist = baseDistTree + (baseDistGalaxy - baseDistTree) * state.scatter;
 
-    // On portrait phones, gently elevate tree above the bottom greeting block
-    const camYTree = isPortrait ? -0.44 : 0.14;
+    // On portrait phones, gently elevate tree above the bottom greeting block with breathing room below noel.js
+    const camYTree = isPortrait ? -0.34 : 0.14;
     const camYGalaxy = 0.0;
     const camY = camYTree + (camYGalaxy - camYTree) * state.scatter;
 
@@ -1275,6 +1380,7 @@
     gl.uniform1f(locP.uCamY, camY);
     gl.uniform1f(locP.uOffsetX, offsetX);
     gl.uniform1f(locP.uScatter, state.scatter);
+    gl.uniform1f(locP.uBeat, state.beat);
 
     gl.drawArrays(gl.POINTS, 0, sceneData.total);
 
@@ -1407,13 +1513,16 @@
   let movedDist = 0;
   let lastPinchDist = 0;
 
-  function toggleGalaxy() {
+  function toggleGalaxy(tapX, tapY) {
     hasInteracted = true;
     setScatterTarget(state.targetScatter > 0.5 ? 0 : 1);
+    window.dispatchEvent(
+      new CustomEvent("noel:galaxy-toggle", { detail: { x: tapX, y: tapY } })
+    );
   }
 
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot")) return;
+    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, #music-orb")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       downX = e.clientX;
@@ -1459,7 +1568,7 @@
       const tapDist = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY);
       if (dt < 340 && tapDist < 38) {
         lastTapTime = 0;
-        toggleGalaxy();
+        toggleGalaxy(e.clientX, e.clientY);
       } else {
         lastTapTime = now;
         lastTapX = e.clientX;
@@ -1505,6 +1614,9 @@
     },
     setScatter(val, immediate = false) {
       setScatterTarget(val, immediate);
+    },
+    setMusicEnergy(val) {
+      state.beat = clamp(val, 0, 1);
     },
     toggleGalaxy,
     replay,
