@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Merry Christmas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css?v=20261208c" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <!-- Full-bleed WebGL 3D Luminous Particle Canvas -->
+    <canvas id="scene-canvas" aria-label="3D 粒子圣诞树"></canvas>
+
+    <!-- 3D Perspective-Projected Polaroid Photo Wall -->
+    <div class="photo-stage" id="photo-stage" aria-label="圣诞照片墙"></div>
+
+    <!-- Left / Top-Left: Minimal Frameless noel.js Code Choreography -->
+    <aside class="code-panel" aria-label="noel.js 代码动画">
+      <div class="code-tab">
+        <span class="code-filename">noel.js</span>
+      </div>
+      <div class="code-divider" aria-hidden="true"></div>
+      <ol class="code-lines" id="code-lines" aria-live="off"></ol>
+    </aside>
+
+    <!-- Right / Bottom: Calligraphic Greeting & Personal Blessing -->
+    <section class="greeting-panel" id="greeting-panel" aria-label="圣诞祝福">
+      <h1 class="greeting-title" id="greeting-title">Merry Christmas</h1>
+      <p class="greeting-to" id="greeting-to">TO: 亲爱的你</p>
+      <div class="greeting-poem" id="greeting-poem"></div>
+    </section>
+
+    <!-- Invisible Hit Target over the Base Gift Box (Tap to Replay Opening) -->
+    <button
+      type="button"
+      class="gift-hotspot"
+      id="gift-hotspot"
+      aria-label="轻点礼盒重播开场动画"
+    ></button>
+
+    <!-- Whisper-Subtle Poetic Interaction Hint (No buttons, no clutter) -->
+    <p class="whisper-hint" id="whisper-hint" aria-live="polite"></p>
+
+    <!-- Tap-to-Focus Polaroid Memory Spotlight (Supports Mobile Swipe) -->
+    <div class="photo-spotlight" id="photo-spotlight" hidden>
+      <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
+      <figure class="spotlight-polaroid" id="spotlight-polaroid">
+        <button type="button" class="spotlight-close" id="btn-spotlight-close" aria-label="关闭">×</button>
+        <div class="spotlight-img-wrap">
+          <img id="spotlight-img" alt="圣诞回忆" />
+        </div>
+        <figcaption class="spotlight-caption">
+          <span class="spotlight-title" id="spotlight-title"></span>
+          <span class="spotlight-sub" id="spotlight-sub"></span>
+        </figcaption>
+        <div class="spotlight-nav">
+          <button type="button" class="spotlight-nav-btn" id="btn-photo-prev" aria-label="上一张">‹</button>
+          <span class="spotlight-index" id="spotlight-index">1 / 6</span>
+          <button type="button" class="spotlight-nav-btn" id="btn-photo-next" aria-label="下一张">›</button>
+        </div>
+      </figure>
+    </div>
+  </main>
+
+  <script src="./config.js?v=20261208c"></script>
+  <script src="./noel-engine.js?v=20261208c"></script>
+  <script src="./photo-wall.js?v=20261208c"></script>
+</body>
+</html>

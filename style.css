@@ -1,0 +1,666 @@
+:root {
+  --bg-night: #000000;
+  --text-pure: #fff8fb;
+  --code-file: #c7ccd6;
+  --code-line-num: rgba(255, 255, 255, 0.28);
+  --code-comment: #767b87;
+  --code-keyword: #df82a1;
+  --code-ident: #d4d9e2;
+  --code-string: #9ec5a2;
+  --code-punct: #9ea5b3;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-night);
+  color: var(--text-pure);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  background: var(--bg-night);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+#scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* =========================================================
+   Left / Top-Left: Frameless noel.js Code Choreography
+   ========================================================= */
+.code-panel {
+  position: absolute;
+  left: clamp(22px, 3.2vw, 56px);
+  top: clamp(32px, 11.5vh, 128px);
+  z-index: 10;
+  width: clamp(235px, 24vw, 340px);
+  pointer-events: none;
+  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+  transition: opacity 0.6s ease;
+}
+
+.code-tab {
+  display: flex;
+  align-items: center;
+  padding-bottom: 10px;
+}
+
+.code-filename {
+  font-size: clamp(13px, 1.15vw, 17px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--code-file);
+}
+
+.code-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.08) 72%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  margin-bottom: clamp(14px, 2.2vh, 24px);
+}
+
+.code-lines {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.85vh, 10px);
+}
+
+.code-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  min-height: 1.45em;
+  padding-left: 10px;
+  font-size: clamp(11.5px, 1.02vw, 15px);
+  line-height: 1.45;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.code-row.visible {
+  opacity: 1;
+}
+
+.code-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 1.5px;
+  background: rgba(255, 245, 250, 0.85);
+  box-shadow: 0 0 8px rgba(255, 165, 210, 0.65);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.code-row.active::before {
+  opacity: 1;
+}
+
+.line-num {
+  width: 24px;
+  flex: 0 0 24px;
+  text-align: right;
+  margin-right: 14px;
+  color: var(--code-line-num);
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-row.active .line-num {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.line-content {
+  white-space: pre;
+  color: var(--code-ident);
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
+}
+
+.tok-comment { color: var(--code-comment); }
+.tok-keyword { color: var(--code-keyword); }
+.tok-ident   { color: var(--code-ident); }
+.tok-string  { color: var(--code-string); }
+.tok-punct   { color: var(--code-punct); }
+
+.caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.08em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: rgba(255, 244, 249, 0.9);
+  box-shadow: 0 0 6px rgba(255, 160, 205, 0.6);
+  animation: caret-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* =========================================================
+   Right / Bottom: Calligraphic Greeting & Blessing
+   ========================================================= */
+.greeting-panel {
+  position: absolute;
+  left: clamp(56%, 59.5vw, 63%);
+  right: clamp(24px, 4vw, 64px);
+  top: clamp(50px, 15.5vh, 165px);
+  z-index: 10;
+  pointer-events: none;
+  text-align: left;
+  transition: opacity 0.6s ease;
+}
+
+.instant-reveal .greeting-title,
+.instant-reveal .greeting-to,
+.instant-reveal .poem-line {
+  transition: none !important;
+}
+
+.greeting-title {
+  font-family: "Great Vibes", "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive;
+  font-weight: 400;
+  font-size: clamp(36px, 4.35vw, 68px);
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+  color: #ffffff;
+  text-shadow:
+    0 0 18px rgba(255, 195, 224, 0.45),
+    0 0 38px rgba(255, 118, 178, 0.22);
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(5px);
+  transition:
+    opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+.greeting-title.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+.greeting-to {
+  margin-top: clamp(18px, 3.2vh, 34px);
+  font-family: "Zhi Mang Xing", "Ma Shan Zheng", "STKaiti", "KaiTi", "Kaiti SC", serif;
+  font-size: clamp(22px, 2.35vw, 36px);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: #fff7fa;
+  text-shadow: 0 0 14px rgba(255, 180, 214, 0.32);
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.greeting-to.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+.greeting-poem {
+  margin-top: clamp(14px, 2.6vh, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.35vh, 15px);
+}
+
+.poem-line {
+  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", "Kaiti SC", "FangSong", serif;
+  font-size: clamp(17px, 1.72vw, 27px);
+  line-height: 1.48;
+  letter-spacing: 0.08em;
+  color: rgba(255, 246, 250, 0.94);
+  text-shadow: 0 0 12px rgba(255, 180, 215, 0.24);
+  opacity: 0;
+  transform: translateY(7px);
+  filter: blur(3px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poem-line.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* =========================================================
+   3D Perspective-Projected Polaroid Photo Wall
+   ========================================================= */
+.photo-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.stage.galaxy-mode .code-panel,
+.stage.galaxy-mode .greeting-panel {
+  opacity: 0;
+}
+
+.stage.galaxy-mode .photo-stage {
+  z-index: 12;
+}
+
+.polaroid-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 116px;
+  padding: 7px 7px 22px;
+  border-radius: 5px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 250, 252, 0.94) 0%,
+    rgba(247, 232, 239, 0.90) 100%
+  );
+  border: 1px solid rgba(255, 214, 234, 0.72);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.62),
+    0 0 22px rgba(255, 118, 182, 0.24);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.polaroid-card:hover {
+  border-color: rgba(255, 175, 215, 0.98);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.75),
+    0 0 32px rgba(255, 120, 186, 0.56);
+}
+
+.polaroid-pin {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff5fa, #ff6fb2 70%);
+  box-shadow: 0 0 10px rgba(255, 120, 185, 0.85);
+}
+
+.polaroid-frame {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #140c14;
+}
+
+.polaroid-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.polaroid-caption {
+  margin-top: 6px;
+  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #4b2d3c;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   Invisible Gift-Box Hotspot (Tap Base Gift to Replay)
+   ========================================================= */
+.gift-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  z-index: 11;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.gift-hotspot.active {
+  pointer-events: auto;
+}
+
+/* =========================================================
+   Whisper-Subtle Poetic Bottom Hint (Zero Chrome)
+   ========================================================= */
+.whisper-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
+  transform: translateX(-50%);
+  z-index: 15;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 224, 240, 0.48);
+  text-shadow: 0 0 12px rgba(255, 125, 188, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.whisper-hint.visible {
+  opacity: 1;
+}
+
+.whisper-hint.soft {
+  opacity: 0.28;
+}
+
+/* =========================================================
+   Tap-to-Focus Polaroid Memory Spotlight
+   ========================================================= */
+.photo-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  animation: spotlight-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: pan-y;
+}
+
+.photo-spotlight[hidden] {
+  display: none;
+}
+
+@keyframes spotlight-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.spotlight-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 1, 6, 0.72);
+  backdrop-filter: blur(10px);
+}
+
+.spotlight-polaroid {
+  position: relative;
+  z-index: 2;
+  width: min(380px, calc(100vw - 44px));
+  padding: 14px 14px 16px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #fffbfd 0%, #f8e6ef 100%);
+  border: 1px solid rgba(255, 198, 226, 0.85);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.82),
+    0 0 65px rgba(255, 108, 178, 0.32);
+  color: #3a1f2d;
+}
+
+.spotlight-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 195, 224, 0.45);
+  background: rgba(18, 11, 18, 0.88);
+  color: #fff2f8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.spotlight-close:hover {
+  background: #e55297;
+}
+
+.spotlight-img-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #140c14;
+}
+
+.spotlight-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.spotlight-caption {
+  margin-top: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.spotlight-title {
+  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
+  font-size: 22px;
+  color: #3a1d2c;
+  letter-spacing: 0.06em;
+}
+
+.spotlight-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #8f5b75;
+  letter-spacing: 0.08em;
+}
+
+.spotlight-nav {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(180, 110, 145, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spotlight-nav-btn {
+  appearance: none;
+  border: 0;
+  background: rgba(185, 105, 145, 0.12);
+  color: #5b2e44;
+  font-size: 18px;
+  width: 34px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.spotlight-nav-btn:hover {
+  background: #ff7eb8;
+  color: #ffffff;
+}
+
+.spotlight-index {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #7d4c64;
+}
+
+/* =========================================================
+   Mobile Portrait Adaptation (iPhone / Android / WeChat)
+   ========================================================= */
+@media (max-aspect-ratio: 1 / 1), (max-width: 820px) {
+  .code-panel {
+    left: 12px;
+    top: max(12px, calc(env(safe-area-inset-top) + 8px));
+    width: auto;
+    max-width: min(195px, 56vw);
+  }
+
+  .code-tab {
+    padding-bottom: 4px;
+  }
+
+  .code-filename {
+    font-size: 10.5px;
+  }
+
+  .code-divider {
+    margin-bottom: 6px;
+  }
+
+  .code-lines {
+    gap: 1.5px;
+  }
+
+  .code-row {
+    font-size: 8.8px;
+    line-height: 1.3;
+    min-height: 1.3em;
+    padding-left: 5px;
+  }
+
+  .line-num {
+    width: 15px;
+    flex-basis: 15px;
+    margin-right: 7px;
+  }
+
+  .greeting-panel {
+    left: 18px;
+    right: 18px;
+    top: auto;
+    bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px));
+    text-align: center;
+  }
+
+  .greeting-title {
+    font-size: clamp(32px, 9.2vw, 44px);
+    white-space: normal;
+  }
+
+  .greeting-to {
+    margin-top: 8px;
+    font-size: clamp(18px, 5vw, 23px);
+  }
+
+  .greeting-poem {
+    margin-top: 8px;
+    gap: 4px;
+  }
+
+  .poem-line {
+    font-size: clamp(14.5px, 3.9vw, 17.5px);
+    line-height: 1.42;
+    letter-spacing: 0.06em;
+  }
+
+  .polaroid-card {
+    width: 92px;
+    padding: 5px 5px 17px;
+  }
+
+  .polaroid-caption {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+
+  .whisper-hint {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* Compact short phones (e.g. iPhone SE 375x667) */
+@media (max-height: 700px) and (max-aspect-ratio: 1 / 1) {
+  .code-row {
+    font-size: 8.5px;
+    line-height: 1.24;
+  }
+
+  .greeting-panel {
+    bottom: max(32px, calc(env(safe-area-inset-bottom) + 26px));
+  }
+
+  .greeting-title {
+    font-size: 28px;
+  }
+
+  .greeting-to {
+    margin-top: 5px;
+    font-size: 16px;
+  }
+
+  .greeting-poem {
+    margin-top: 5px;
+    gap: 2px;
+  }
+
+  .poem-line {
+    font-size: 13px;
+  }
+}

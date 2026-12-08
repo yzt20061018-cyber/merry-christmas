@@ -1,0 +1,11 @@
+把你想放进 3D 圣诞照片墙的照片（支持 .jpg / .jpeg / .png / .webp）直接放进这个 photos 文件夹里，
+例如命名为：01.jpg、02.jpg、03.jpg ...
+
+然后打开上一级目录的 config.js，在 photos: [ ... ] 里按格式填上文件名和你想写的标题即可：
+
+  photos: [
+    { src: "./photos/01.jpg", title: "初雪的约定", sub: "2026.12.24" },
+    { src: "./photos/02.jpg", title: "温暖的冬日", sub: "WINTER" },
+  ],
+
+建议每张照片控制在 2MB 以内（普通手机相册照片即可），手机端打开加载更快。

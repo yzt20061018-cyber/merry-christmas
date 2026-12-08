@@ -1,0 +1,372 @@
+/* ==========================================================================
+   photo-wall.js — 3D Polaroid Memory Wall (Synced to NoelApp WebGL Camera)
+   Reads user photos from config.js (window.NOEL_CONFIG.photos);
+   gracefully falls back to 6 built-in winter artworks until user imports photos.
+   ========================================================================== */
+
+(() => {
+  "use strict";
+
+  const app = window.NoelApp;
+  if (!app) return;
+
+  const photoStage = document.getElementById("photo-stage");
+  const photoSpotlight = document.getElementById("photo-spotlight");
+  const spotlightBackdrop = document.getElementById("spotlight-backdrop");
+  const spotlightPolaroid = document.getElementById("spotlight-polaroid");
+  const spotlightImg = document.getElementById("spotlight-img");
+  const spotlightTitle = document.getElementById("spotlight-title");
+  const spotlightSub = document.getElementById("spotlight-sub");
+  const spotlightIndex = document.getElementById("spotlight-index");
+  const btnSpotlightClose = document.getElementById("btn-spotlight-close");
+  const btnPhotoPrev = document.getElementById("btn-photo-prev");
+  const btnPhotoNext = document.getElementById("btn-photo-next");
+
+  /* ------------------------------------------------------------------------
+     1. Curated Default Artworks (Shown until user puts photos into config.js)
+     ------------------------------------------------------------------------ */
+  const DEFAULT_ART_SPECS = [
+    { title: "初雪的约定", sub: "DEC 24 · FIRST SNOW", bg: ["#0d0919", "#2a1230", "#61254d"], accent: "#ff88c2", motif: "pineNight" },
+    { title: "热红酒与炉火", sub: "WINTER EVE · WARMTH", bg: ["#1a0b14", "#4b1829", "#8d374c"], accent: "#ffd199", motif: "bokeh" },
+    { title: "零点烟花", sub: "00:00 · MIDNIGHT", bg: ["#0a0a1b", "#1e1538", "#4d2352"], accent: "#ff9ed2", motif: "firework" },
+    { title: "冬日来信", sub: "DEAR YOU · AURORA", bg: ["#090e1c", "#1c2444", "#582c59"], accent: "#ffc2e2", motif: "aurora" },
+    { title: "圣诞星愿", sub: "MAKE A WISH", bg: ["#110818", "#2d1438", "#6d2b57"], accent: "#ffe6f2", motif: "snowglobe" },
+    { title: "岁岁平安", sub: "ALWAYS · PEACE", bg: ["#140a16", "#3a1732", "#783155"], accent: "#ff7eb8", motif: "heartSky" },
+  ];
+
+  function createArtDataUrl(spec, idx) {
+    const c = document.createElement("canvas");
+    c.width = 480;
+    c.height = 480;
+    const ctx = c.getContext("2d");
+
+    const g = ctx.createLinearGradient(0, 0, 0, 480);
+    g.addColorStop(0, spec.bg[0]);
+    g.addColorStop(0.58, spec.bg[1]);
+    g.addColorStop(1, spec.bg[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 480, 480);
+
+    const rad = ctx.createRadialGradient(240, 210, 12, 240, 210, 230);
+    rad.addColorStop(0, `${spec.accent}55`);
+    rad.addColorStop(0.55, `${spec.accent}18`);
+    rad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, 480, 480);
+
+    let s = (idx + 1) * 9731;
+    const rnd = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+
+    for (let i = 0; i < 95; i++) {
+      ctx.fillStyle = `rgba(255, 244, 250, ${0.22 + rnd() * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(rnd() * 480, rnd() * 420, 0.7 + rnd() * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    if (spec.motif === "pineNight") {
+      ctx.fillStyle = "#fff4fa";
+      ctx.shadowColor = "#ff85c0";
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(356, 108, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = spec.bg[0];
+      ctx.beginPath();
+      ctx.arc(369, 98, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 224, 240, 0.14)";
+      ctx.beginPath();
+      ctx.ellipse(240, 465, 310, 95, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      for (let t = 0; t < 4; t++) {
+        const topY = 140 + t * 52;
+        const w = 44 + t * 34;
+        ctx.fillStyle = `rgba(255, 215, 236, ${0.28 + t * 0.12})`;
+        ctx.beginPath();
+        ctx.moveTo(240, topY);
+        ctx.lineTo(240 - w, topY + 86);
+        ctx.lineTo(240 + w, topY + 86);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#ff78b8";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(240, 134, 7, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (spec.motif === "bokeh") {
+      for (let i = 0; i < 28; i++) {
+        const x = 40 + rnd() * 400;
+        const y = 60 + rnd() * 350;
+        const r = 14 + rnd() * 44;
+        const bg = ctx.createRadialGradient(x, y, 2, x, y, r);
+        const col = i % 2 === 0 ? "255, 210, 165" : "255, 145, 198";
+        bg.addColorStop(0, `rgba(${col}, 0.55)`);
+        bg.addColorStop(0.6, `rgba(${col}, 0.18)`);
+        bg.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (spec.motif === "firework") {
+      const centers = [[240, 195, 118], [135, 145, 62], [355, 165, 74]];
+      for (const [cx, cy, maxR] of centers) {
+        for (let k = 0; k < 34; k++) {
+          const ang = (k / 34) * Math.PI * 2;
+          const len = maxR * (0.55 + rnd() * 0.5);
+          const lg = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+          lg.addColorStop(0, "rgba(255, 250, 253, 0.95)");
+          lg.addColorStop(0.55, "rgba(255, 125, 188, 0.65)");
+          lg.addColorStop(1, "rgba(255, 125, 188, 0)");
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+      }
+    } else if (spec.motif === "aurora") {
+      for (let b = 0; b < 4; b++) {
+        ctx.beginPath();
+        for (let x = 0; x <= 480; x += 12) {
+          const y = 175 + b * 36 + Math.sin(x * 0.014 + b * 1.1) * 44;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = b % 2 === 0 ? "rgba(255, 145, 205, 0.35)" : "rgba(185, 215, 255, 0.25)";
+        ctx.lineWidth = 34;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    } else if (spec.motif === "snowglobe") {
+      ctx.strokeStyle = "rgba(255, 224, 240, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#ff85c2";
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(240, 225, 122, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 180, 218, 0.12)";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255, 215, 235, 0.26)";
+      ctx.fillRect(162, 344, 156, 34);
+      for (let i = 0; i < 160; i++) {
+        const h = rnd();
+        const r = (1 - h) * 62 * Math.sqrt(rnd());
+        ctx.fillStyle = i % 3 === 0 ? "#ff88c2" : "#fff6fa";
+        ctx.fillRect(240 + (rnd() - 0.5) * 2 * r, 320 - h * 150, 2.5, 2.5);
+      }
+    } else {
+      ctx.shadowColor = "#ff6eb4";
+      ctx.shadowBlur = 16;
+      for (let i = 0; i < 240; i++) {
+        const t = (i / 240) * Math.PI * 2;
+        const sc = 7.4 * (0.85 + rnd() * 0.2);
+        const hx = 16 * Math.pow(Math.sin(t), 3) * sc;
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * sc;
+        ctx.fillStyle = i % 4 === 0 ? "#ffffff" : "#ff85c0";
+        ctx.beginPath();
+        ctx.arc(240 + hx, 232 + hy, 1.5 + rnd() * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    return c.toDataURL("image/jpeg", 0.88);
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Resolve Photo List from config.js (or Built-in Defaults)
+     ------------------------------------------------------------------------ */
+  const cfgPhotos =
+    window.NOEL_CONFIG && Array.isArray(window.NOEL_CONFIG.photos)
+      ? window.NOEL_CONFIG.photos.filter((p) => p && p.src)
+      : [];
+
+  const photos = cfgPhotos.length
+    ? cfgPhotos.map((p, i) => ({
+        src: p.src,
+        title: p.title || `回忆 ${i + 1}`,
+        sub: p.sub || "WINTER MEMORY",
+      }))
+    : DEFAULT_ART_SPECS.map((spec, i) => ({
+        src: createArtDataUrl(spec, i),
+        title: spec.title,
+        sub: spec.sub,
+      }));
+
+  let focusedIdx = -1;
+
+  const photoCardEls = photos.map((item, idx) => {
+    const card = document.createElement("article");
+    card.className = "polaroid-card";
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", `查看照片：${item.title}`);
+    card.innerHTML = `
+      <span class="polaroid-pin" aria-hidden="true"></span>
+      <div class="polaroid-frame"><img src="${item.src}" alt="${item.title}" loading="eager" /></div>
+      <p class="polaroid-caption"></p>
+    `;
+    card.querySelector(".polaroid-caption").textContent = item.title;
+    card.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openSpotlight(idx);
+    });
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openSpotlight(idx);
+      }
+    });
+    photoStage.appendChild(card);
+    return card;
+  });
+
+  /* ------------------------------------------------------------------------
+     3. Exact 3D Camera-Synced Polaroid Orbit (Desktop + Portrait Mobile)
+     ------------------------------------------------------------------------ */
+  function treeEnvRadius(h) {
+    return 1.72 * Math.pow(Math.max(0, Math.min(1, 1 - h)), 0.84) + 0.02;
+  }
+
+  function smoothstep(a, b, x) {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+
+  app.onFrame((cam) => {
+    if (!photoCardEls.length) return;
+
+    const showAlpha = Math.max(smoothstep(13.8, 15.2, cam.time), cam.scatter);
+    if (showAlpha <= 0.004) {
+      for (const el of photoCardEls) {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+      }
+      return;
+    }
+
+    const n = photos.length;
+    const sc = smoothstep(0, 1, cam.scatter);
+    const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
+    const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    const fov = 2.08;
+
+    for (let i = 0; i < n; i++) {
+      const el = photoCardEls[i];
+      const frac = n > 1 ? i / (n - 1) : 0.5;
+
+      // Tree Mode: hanging Polaroid ornaments spiraling gently around the boughs
+      const h = 0.16 + frac * 0.64;
+      const treeAngle = i * 2.39996 + 0.55;
+      const treeR = treeEnvRadius(h) + 0.28;
+      const tx = Math.cos(treeAngle) * treeR;
+      const ty = -1.52 + h * 3.5 + Math.sin(cam.time * 1.4 + i) * 0.04;
+      const tz = Math.sin(treeAngle) * treeR;
+
+      // Galaxy Mode: 3D orbital gallery adapted cleanly for both landscape & portrait screens
+      const galAngle = (i / Math.max(1, n)) * Math.PI * 2 + cam.time * 0.09;
+      const galR = cam.isPortrait
+        ? 1.46 + (i % 2 === 0 ? 0.12 : -0.10)
+        : 2.42 + (i % 2 === 0 ? 0.24 : -0.18);
+      const gx = Math.cos(galAngle) * galR;
+      const gy = Math.sin(i * 1.45 + cam.time * 0.55) * (cam.isPortrait ? 0.85 : 0.58) + 0.05;
+      const gz = Math.sin(galAngle) * galR;
+
+      const wx = tx + (gx - tx) * sc;
+      const wy = ty + (gy - ty) * sc;
+      const wz = tz + (gz - tz) * sc;
+
+      const rx = wx * cosY - wz * sinY;
+      const rz0 = wx * sinY + wz * cosY;
+      const ry = wy * cosP - rz0 * sinP;
+      const rz = wy * sinP + rz0 * cosP;
+
+      const camZ = rz - cam.camDist;
+      const camY = ry - cam.camY;
+
+      if (camZ >= -0.4) {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+        continue;
+      }
+
+      const invZ = 1.0 / -camZ;
+      const ndcX = (rx * fov / cam.aspect) * invZ + cam.offsetX;
+      const ndcY = (camY * fov) * invZ;
+
+      const px = (ndcX * 0.5 + 0.5) * cam.width;
+      const py = (0.5 - ndcY * 0.5) * cam.height;
+
+      const depthNorm = smoothstep(-2.4, 2.2, rz);
+      const modeScale = (cam.isPortrait ? 0.52 : 0.56) + sc * (cam.isPortrait ? 0.68 : 0.64);
+      const scale = Math.max(
+        0.26,
+        Math.min(1.6, invZ * cam.camDist * 0.82 * modeScale)
+      );
+      const tilt =
+        (i % 2 === 0 ? 1 : -1) * (5.5 - sc * 2.5) + Math.sin(cam.time * 1.1 + i) * 1.6;
+      const cardAlpha = showAlpha * (0.28 + 0.72 * depthNorm) * (focusedIdx === i ? 0.12 : 1.0);
+
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+      el.style.opacity = cardAlpha.toFixed(3);
+      el.style.zIndex = String(Math.round(100 + rz * 30));
+      el.style.pointerEvents = cardAlpha > 0.35 ? "auto" : "none";
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     4. Spotlight Modal + Mobile Touch Swipe Left/Right
+     ------------------------------------------------------------------------ */
+  function openSpotlight(idx) {
+    if (!photos.length) return;
+    focusedIdx = ((idx % photos.length) + photos.length) % photos.length;
+    const item = photos[focusedIdx];
+    spotlightImg.src = item.src;
+    spotlightTitle.textContent = item.title;
+    spotlightSub.textContent = item.sub || "";
+    spotlightIndex.textContent = `${focusedIdx + 1} / ${photos.length}`;
+    photoSpotlight.hidden = false;
+  }
+
+  function closeSpotlight() {
+    focusedIdx = -1;
+    photoSpotlight.hidden = true;
+  }
+
+  btnSpotlightClose.addEventListener("click", closeSpotlight);
+  spotlightBackdrop.addEventListener("click", closeSpotlight);
+  btnPhotoPrev.addEventListener("click", () => openSpotlight(focusedIdx - 1));
+  btnPhotoNext.addEventListener("click", () => openSpotlight(focusedIdx + 1));
+
+  // Mobile swipe left/right inside spotlight to flip through photos
+  let swipeStartX = 0;
+  spotlightPolaroid.addEventListener("pointerdown", (e) => {
+    swipeStartX = e.clientX;
+  });
+  spotlightPolaroid.addEventListener("pointerup", (e) => {
+    const dx = e.clientX - swipeStartX;
+    if (Math.abs(dx) > 45) {
+      openSpotlight(dx < 0 ? focusedIdx + 1 : focusedIdx - 1);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (photoSpotlight.hidden) return;
+    if (e.key === "Escape") closeSpotlight();
+    else if (e.key === "ArrowLeft") openSpotlight(focusedIdx - 1);
+    else if (e.key === "ArrowRight") openSpotlight(focusedIdx + 1);
+  });
+
+  app.redraw();
+})();
