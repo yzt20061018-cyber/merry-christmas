@@ -1522,7 +1522,7 @@
   }
 
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, #music-orb")) return;
+    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, .top-orbs, .gesture-hud")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       downX = e.clientX;
@@ -1613,7 +1613,15 @@
       frameListeners.push(cb);
     },
     setScatter(val, immediate = false) {
+      const prev = state.targetScatter;
       setScatterTarget(val, immediate);
+      if (!immediate && Math.abs(state.targetScatter - prev) > 0.4) {
+        window.dispatchEvent(new CustomEvent("noel:galaxy-toggle", { detail: {} }));
+      }
+    },
+    setTargetOrbit(yaw, pitch) {
+      state.targetUserRotY = yaw;
+      state.targetPitch = clamp(pitch, -0.35, 0.55);
     },
     setMusicEnergy(val) {
       state.beat = clamp(val, 0, 1);

@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500&family=Zhi+Mang+Xing&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261209f" />
+  <link rel="stylesheet" href="./style.css?v=20261209g" />
 </head>
 <body>
   <!-- Poetic Golden Stardust Opening Splash (Click/Tap Anywhere to Enter & Start BGM) -->
@@ -57,20 +57,59 @@
       <div class="greeting-poem" id="greeting-poem"></div>
     </section>
 
-    <!-- Minimal Top-Right Floating Music Disc Icon (Auto-starts softly on first touch) -->
-    <button
-      type="button"
-      class="music-orb"
-      id="music-orb"
-      aria-label="背景圣诞音乐开关"
-      title="轻点开启或静音圣诞音乐"
-    >
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 18V5l11-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="17" cy="16" r="3" />
-      </svg>
-    </button>
+    <!-- Minimal Top-Right Floating Orbs: AI Hand Gesture + Music Disc -->
+    <div class="top-orbs">
+      <button
+        type="button"
+        class="corner-orb gesture-orb"
+        id="gesture-orb"
+        aria-label="开启或关闭 AI 手势控制"
+        aria-pressed="false"
+        title="开启 AI 摄像头手势控制（✊聚树 · 🖐星河 · 👌看图 · 👋旋转）"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 11V6a2 2 0 0 0-4 0v4" />
+          <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+          <path d="M10 10.5V5a2 2 0 0 0-4 0v9" />
+          <path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.3 16a2 2 0 0 1 2.9-2.7L8 15" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="corner-orb music-orb"
+        id="music-orb"
+        aria-label="背景圣诞音乐开关"
+        title="轻点开启或静音圣诞音乐"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="17" cy="16" r="3" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Compact Bottom-Left AI Hand Tracking PiP HUD (Only visible while active) -->
+    <aside class="gesture-hud" id="gesture-hud" hidden aria-label="AI 手势追踪面板">
+      <div class="gesture-preview-wrap">
+        <video id="gesture-video" autoplay playsinline muted></video>
+        <canvas id="gesture-skeleton" width="320" height="220"></canvas>
+        <span class="gesture-live-dot" id="gesture-live-dot"></span>
+        <button type="button" class="gesture-close-btn" id="btn-gesture-close" aria-label="关闭手势控制">×</button>
+      </div>
+      <div class="gesture-meta">
+        <div class="gesture-state" id="gesture-state">正在开启摄像头…</div>
+        <div class="gesture-hints">
+          <span>✊ 聚树</span>
+          <span>🖐 星河</span>
+          <span>👌 看图</span>
+          <span>👋 旋转</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Brief Translucent Gesture Feedback Toast -->
+    <div class="gesture-toast" id="gesture-toast" aria-live="polite"></div>
 
     <!-- Invisible Hit Target over the Base Gift Box (Tap to Replay Opening) -->
     <button
@@ -104,10 +143,11 @@
     </div>
   </main>
 
-  <script src="./config.js?v=20261209f"></script>
-  <script src="./noel-engine.js?v=20261209f"></script>
-  <script src="./photo-wall.js?v=20261209f"></script>
-  <script src="./audio-magic.js?v=20261209f"></script>
-  <script src="./intro-splash.js?v=20261209f"></script>
+  <script src="./config.js?v=20261209g"></script>
+  <script src="./noel-engine.js?v=20261209g"></script>
+  <script src="./photo-wall.js?v=20261209g"></script>
+  <script src="./audio-magic.js?v=20261209g"></script>
+  <script src="./hand-gesture.js?v=20261209g"></script>
+  <script src="./intro-splash.js?v=20261209g"></script>
 </body>
 </html>

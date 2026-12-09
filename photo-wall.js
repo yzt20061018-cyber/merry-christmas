@@ -205,6 +205,7 @@
       }));
 
   let focusedIdx = -1;
+  let frontmostIdx = 0;
 
   const photoCardEls = photos.map((item, idx) => {
     const card = document.createElement("article");
@@ -263,6 +264,7 @@
     const fov = 2.08;
 
     const multiTier = n >= 10;
+    let bestFrontZ = -Infinity;
 
     for (let i = 0; i < n; i++) {
       const el = photoCardEls[i];
@@ -310,6 +312,11 @@
         el.style.opacity = "0";
         el.style.pointerEvents = "none";
         continue;
+      }
+
+      if (rz > bestFrontZ) {
+        bestFrontZ = rz;
+        frontmostIdx = i;
       }
 
       const invZ = 1.0 / -camZ;
@@ -384,6 +391,19 @@
     else if (e.key === "ArrowLeft") openSpotlight(focusedIdx - 1);
     else if (e.key === "ArrowRight") openSpotlight(focusedIdx + 1);
   });
+
+  window.NoelPhotoWall = {
+    openFrontmost() {
+      openSpotlight(frontmostIdx);
+    },
+    openAt(idx) {
+      openSpotlight(idx);
+    },
+    closeSpotlight,
+    isSpotlightOpen() {
+      return !photoSpotlight.hidden;
+    },
+  };
 
   app.redraw();
 })();
