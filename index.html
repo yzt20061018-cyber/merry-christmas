@@ -16,7 +16,11 @@
     href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500&family=Zhi+Mang+Xing&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261209i" />
+  <link
+    href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css?v=20261209k" />
 </head>
 <body>
   <!-- Poetic Golden Stardust Opening Splash (Click/Tap Anywhere to Enter & Start BGM) -->
@@ -106,32 +110,51 @@
     <!-- Whisper-Subtle Poetic Interaction Hint -->
     <p class="whisper-hint" id="whisper-hint" aria-live="polite"></p>
 
-    <!-- Tap-to-Focus Polaroid Memory Spotlight (Supports Mobile Swipe) -->
+    <!-- Tap-to-Focus Polaroid Memory Spotlight + 15th Photo Finale Easter Egg -->
     <div class="photo-spotlight" id="photo-spotlight" hidden>
       <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
+
+      <!-- Photo Card View -->
       <figure class="spotlight-polaroid" id="spotlight-polaroid">
         <button type="button" class="spotlight-close" id="btn-spotlight-close" aria-label="关闭">×</button>
         <div class="spotlight-img-wrap">
           <img id="spotlight-img" alt="圣诞回忆" />
         </div>
         <figcaption class="spotlight-caption">
-          <span class="spotlight-title" id="spotlight-title"></span>
-          <span class="spotlight-sub" id="spotlight-sub"></span>
+          <span class="spotlight-date" id="spotlight-date"></span>
+          <p class="spotlight-note" id="spotlight-note"></p>
         </figcaption>
         <div class="spotlight-nav">
           <button type="button" class="spotlight-nav-btn" id="btn-photo-prev" aria-label="上一张">‹</button>
           <span class="spotlight-index" id="spotlight-index">1 / 15</span>
           <button type="button" class="spotlight-nav-btn" id="btn-photo-next" aria-label="下一张">›</button>
         </div>
+        <button type="button" class="finale-trigger-pill" id="btn-finale-trigger" hidden>
+          查看冬日收尾寄语 ✦
+        </button>
       </figure>
+
+      <!-- 15th Photo Closing Typewriter Letter Easter Egg -->
+      <article class="finale-card" id="finale-card" hidden aria-label="圣诞收尾寄语">
+        <button type="button" class="finale-close" id="btn-finale-close" aria-label="关闭寄语">×</button>
+        <div class="finale-star" aria-hidden="true">✦</div>
+        <p class="finale-eyebrow" id="finale-eyebrow">EPILOGUE · 冬日尾声</p>
+        <h2 class="finale-to" id="finale-to">To：亲爱的你</h2>
+        <div class="finale-body" id="finale-body"></div>
+        <p class="finale-sign" id="finale-sign"></p>
+        <div class="finale-actions">
+          <button type="button" class="finale-btn" id="btn-finale-replay">重温相册</button>
+          <button type="button" class="finale-btn finale-btn-primary" id="btn-finale-back">回到星空</button>
+        </div>
+      </article>
     </div>
   </main>
 
-  <script src="./config.js?v=20261209i"></script>
-  <script src="./noel-engine.js?v=20261209i"></script>
-  <script src="./photo-wall.js?v=20261209i"></script>
-  <script src="./audio-magic.js?v=20261209i"></script>
-  <script src="./hand-gesture.js?v=20261209i"></script>
-  <script src="./intro-splash.js?v=20261209i"></script>
+  <script src="./config.js?v=20261209k"></script>
+  <script src="./noel-engine.js?v=20261209k"></script>
+  <script src="./photo-wall.js?v=20261209k"></script>
+  <script src="./audio-magic.js?v=20261209k"></script>
+  <script src="./hand-gesture.js?v=20261209k"></script>
+  <script src="./intro-splash.js?v=20261209k"></script>
 </body>
 </html>

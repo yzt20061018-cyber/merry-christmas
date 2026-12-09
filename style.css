@@ -21,7 +21,8 @@
 html,
 body {
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg-night);
   color: var(--text-pure);
@@ -38,6 +39,9 @@ body {
 .intro-splash {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 60;
   background: #000000;
   display: grid;
@@ -45,12 +49,16 @@ body {
   cursor: pointer;
   overflow: hidden;
   opacity: 1;
-  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
   touch-action: manipulation;
 }
 
 .intro-splash.leaving {
   opacity: 0;
+  transform: translateY(-14px) scale(1.03);
   pointer-events: none;
 }
 
@@ -97,12 +105,12 @@ body {
 }
 
 .splash-line {
-  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "PMingLiU", serif;
-  font-weight: 400;
+  font-family: "Noto Serif SC", "LXGW WenKai", "Songti SC", "STSong", "SimSun", serif;
+  font-weight: 300;
   font-size: clamp(17px, 2.15vw, 27px);
-  line-height: 1.75;
-  letter-spacing: 0.14em;
-  color: rgba(255, 248, 238, 0.92);
+  line-height: 1.78;
+  letter-spacing: 0.15em;
+  color: rgba(255, 248, 238, 0.94);
   text-shadow:
     0 0 18px rgba(255, 220, 165, 0.32),
     0 0 38px rgba(210, 155, 85, 0.18);
@@ -116,8 +124,8 @@ body {
 }
 
 .splash-hint {
-  margin-top: clamp(78px, 14vh, 148px);
-  font-family: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", serif;
+  margin-top: clamp(78px, 14dvh, 148px);
+  font-family: "Noto Serif SC", "LXGW WenKai", "Songti SC", "STSong", serif;
   font-size: clamp(11.5px, 1vw, 13.5px);
   letter-spacing: 0.22em;
   color: rgba(255, 242, 226, 0.56);
@@ -172,6 +180,7 @@ body {
 .stage {
   position: relative;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
   background: var(--bg-night);
   overflow: hidden;
@@ -674,11 +683,14 @@ body {
 }
 
 /* =========================================================
-   Tap-to-Focus Polaroid Memory Spotlight
+   Tap-to-Focus Polaroid Memory Spotlight & Finale Easter Egg
    ========================================================= */
 .photo-spotlight {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 35;
   display: grid;
   place-items: center;
@@ -686,7 +698,10 @@ body {
   touch-action: pan-y;
 }
 
-.photo-spotlight[hidden] {
+.photo-spotlight[hidden],
+.spotlight-polaroid[hidden],
+.finale-card[hidden],
+.finale-trigger-pill[hidden] {
   display: none;
 }
 
@@ -711,7 +726,7 @@ body {
 .spotlight-polaroid {
   position: relative;
   z-index: 2;
-  width: min(350px, calc(100vw - 44px));
+  width: min(358px, calc(100vw - 40px));
   padding: 13px 13px 15px;
   border-radius: 10px;
   background: linear-gradient(160deg, #fffbfd 0%, #f8e6ef 100%);
@@ -746,7 +761,7 @@ body {
 .spotlight-img-wrap {
   width: 100%;
   aspect-ratio: 3 / 4;
-  max-height: 62dvh;
+  max-height: 58dvh;
   border-radius: 5px;
   overflow: hidden;
   background: #140c14;
@@ -758,32 +773,45 @@ body {
   object-fit: cover;
   object-position: center 22%;
   display: block;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spotlight-img-wrap img.fading {
+  opacity: 0;
+  transform: scale(0.985);
 }
 
 .spotlight-caption {
-  margin-top: 13px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
+  padding: 0 6px;
+  text-align: center;
 }
 
-.spotlight-title {
-  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
-  font-size: 22px;
-  color: #3a1d2c;
-  letter-spacing: 0.06em;
-}
-
-.spotlight-sub {
+.spotlight-date {
   font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: #8f5b75;
-  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  color: #9a6480;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.spotlight-note {
+  font-family: "LXGW WenKai", "Noto Serif SC", "STKaiti", "KaiTi", serif;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #3c1e2e;
+  letter-spacing: 0.05em;
+  min-height: 1.5em;
 }
 
 .spotlight-nav {
-  margin-top: 12px;
+  margin-top: 11px;
   padding-top: 8px;
   border-top: 1px solid rgba(180, 110, 145, 0.18);
   display: flex;
@@ -802,6 +830,7 @@ body {
   border-radius: 999px;
   cursor: pointer;
   line-height: 1;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .spotlight-nav-btn:hover {
@@ -809,10 +838,185 @@ body {
   color: #ffffff;
 }
 
+.spotlight-nav-btn.finale-next {
+  width: auto;
+  padding: 0 12px;
+  font-size: 12px;
+  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  background: linear-gradient(135deg, #ff85bf, #e05396);
+  color: #fff9fc;
+  letter-spacing: 0.06em;
+}
+
 .spotlight-index {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   color: #7d4c64;
+  letter-spacing: 0.06em;
+}
+
+.finale-trigger-pill {
+  margin-top: 10px;
+  width: 100%;
+  border: 1px solid rgba(226, 95, 155, 0.35);
+  background: linear-gradient(135deg, rgba(255, 132, 192, 0.16), rgba(255, 212, 165, 0.2));
+  color: #6b2447;
+  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.25s ease, transform 0.2s ease;
+}
+
+.finale-trigger-pill:hover {
+  background: linear-gradient(135deg, rgba(255, 132, 192, 0.28), rgba(255, 212, 165, 0.34));
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   15th Photo Closing Typewriter Letter Card (Epilogue)
+   ========================================================= */
+.finale-card {
+  position: relative;
+  z-index: 3;
+  width: min(472px, calc(100vw - 36px));
+  padding: 30px 30px 24px;
+  border-radius: 16px;
+  background: radial-gradient(
+    circle at 50% 0%,
+    rgba(52, 24, 46, 0.92) 0%,
+    rgba(16, 10, 20, 0.95) 68%,
+    rgba(10, 7, 14, 0.97) 100%
+  );
+  border: 1px solid rgba(255, 200, 224, 0.34);
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.86),
+    0 0 70px rgba(255, 118, 182, 0.22),
+    inset 0 1px 0 rgba(255, 240, 248, 0.18);
+  color: #fff6fa;
+  text-align: center;
+  animation: spotlight-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.finale-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 210, 232, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 235, 244, 0.8);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.finale-close:hover {
+  background: rgba(255, 118, 182, 0.3);
+  color: #ffffff;
+}
+
+.finale-star {
+  font-size: 18px;
+  color: #ffe2ad;
+  text-shadow: 0 0 16px rgba(255, 210, 140, 0.75);
+  margin-bottom: 8px;
+}
+
+.finale-eyebrow {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: rgba(255, 214, 234, 0.55);
+}
+
+.finale-to {
+  margin-top: 10px;
+  font-family: "Noto Serif SC", "LXGW WenKai", "STKaiti", serif;
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.1em;
+  color: #fff4f9;
+  text-shadow: 0 0 16px rgba(255, 175, 215, 0.38);
+}
+
+.finale-body {
+  margin-top: 20px;
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+  padding: 0 4px;
+}
+
+.finale-line {
+  font-family: "LXGW WenKai", "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: 15.5px;
+  line-height: 1.75;
+  letter-spacing: 0.07em;
+  color: rgba(255, 246, 250, 0.92);
+}
+
+.finale-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #ffe3b0;
+  box-shadow: 0 0 8px rgba(255, 215, 150, 0.8);
+  animation: caret-blink 0.85s steps(2, start) infinite;
+}
+
+.finale-sign {
+  margin-top: 18px;
+  font-family: "Great Vibes", "Segoe Script", cursive;
+  font-size: 26px;
+  color: #ffe8f2;
+  text-shadow: 0 0 18px rgba(255, 165, 212, 0.55);
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+.finale-sign.shown {
+  opacity: 0.94;
+}
+
+.finale-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.finale-btn {
+  appearance: none;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(255, 200, 226, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 238, 246, 0.9);
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+
+.finale-btn:hover {
+  background: rgba(255, 140, 198, 0.18);
+  border-color: rgba(255, 175, 218, 0.58);
+}
+
+.finale-btn-primary {
+  border-color: rgba(255, 150, 202, 0.6);
+  background: linear-gradient(135deg, rgba(255, 126, 186, 0.35), rgba(226, 78, 146, 0.42));
+  color: #ffffff;
 }
 
 /* =========================================================

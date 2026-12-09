@@ -13,8 +13,9 @@ window.NOEL_CONFIG = {
   // 1. 英文主标题（同时也会显示在左侧 noel.js 第 13 行）
   title: "Merry Christmas",
 
-  // 2. 收件人称呼
-  to: "To：褚佳莱",
+  // 2. 默认收件人称呼（链接不带 ?to=名字 时生效；支持通过 ?to=某某 动态覆盖）
+  //    留空 "" 时将默认显示 "亲爱的你"
+  toName: "褚佳莱",
 
   // 3. 你的专属圣诞祝福（数组里每一项是一行文字，可自由增减）
   poem: [
@@ -24,26 +25,37 @@ window.NOEL_CONFIG = {
     "天冷了多穿点别冻着了。",
   ],
 
-  // 4. 背景圣诞音乐（已内置原创编配《平安夜》冬日八音盒+钢琴立体声配乐；
-  //    你也可以把自己的 .mp3 放到 ./audio/ 目录并改这里的文件名）
+  // 4. 背景圣诞音乐（已内置原创编配《平安夜》冬日八音盒+钢琴立体声配乐）
   music: "./audio/christmas-eve.mp3",
 
-  // 5. 你的专属 15 张照片墙（可随时修改每张照片的 title / sub 配文）
+  // 5. 15 张回忆相册配置（统一使用 src / date / caption 字段，方便自行替换）
   photos: [
-    { src: "./photos/01.jpg", title: "No.01", sub: "WINTER MEMORY · 01" },
-    { src: "./photos/02.jpg", title: "No.02", sub: "WINTER MEMORY · 02" },
-    { src: "./photos/03.jpg", title: "No.03", sub: "WINTER MEMORY · 03" },
-    { src: "./photos/04.jpg", title: "No.04", sub: "WINTER MEMORY · 04" },
-    { src: "./photos/05.jpg", title: "No.05", sub: "WINTER MEMORY · 05" },
-    { src: "./photos/06.jpg", title: "No.06", sub: "WINTER MEMORY · 06" },
-    { src: "./photos/07.jpg", title: "No.07", sub: "WINTER MEMORY · 07" },
-    { src: "./photos/08.jpg", title: "No.08", sub: "WINTER MEMORY · 08" },
-    { src: "./photos/09.jpg", title: "No.09", sub: "WINTER MEMORY · 09" },
-    { src: "./photos/10.jpg", title: "No.10", sub: "WINTER MEMORY · 10" },
-    { src: "./photos/11.jpg", title: "No.11", sub: "WINTER MEMORY · 11" },
-    { src: "./photos/12.jpg", title: "No.12", sub: "WINTER MEMORY · 12" },
-    { src: "./photos/13.jpg", title: "No.13", sub: "WINTER MEMORY · 13" },
-    { src: "./photos/14.jpg", title: "No.14", sub: "WINTER MEMORY · 14" },
-    { src: "./photos/15.jpg", title: "No.15", sub: "WINTER MEMORY · 15" },
+    { src: "./photos/01.jpg", date: "2026.12 · 01", caption: "把温柔定格在这个冬天的第一帧" },
+    { src: "./photos/02.jpg", date: "2026.12 · 02", caption: "镜子里闪着光的小小日常" },
+    { src: "./photos/03.jpg", date: "2026.12 · 03", caption: "软乎乎的粉毛绒与冬夜星光" },
+    { src: "./photos/04.jpg", date: "2026.12 · 04", caption: "裹紧帽子，可可爱爱过冬天" },
+    { src: "./photos/05.jpg", date: "2026.12 · 05", caption: "平凡日子里也很亮眼的瞬间" },
+    { src: "./photos/06.jpg", date: "2026.12 · 06", caption: "安静又柔软的晚风时刻" },
+    { src: "./photos/07.jpg", date: "2026.12 · 07", caption: "像童话书里走出来的一页" },
+    { src: "./photos/08.jpg", date: "2026.12 · 08", caption: "灯光暖暖的，食物香香的" },
+    { src: "./photos/09.jpg", date: "2026.12 · 09", caption: "搞怪的时候也藏不住开心" },
+    { src: "./photos/10.jpg", date: "2026.12 · 10", caption: "灯火璀璨的夜色里，星光落满肩头" },
+    { src: "./photos/11.jpg", date: "2026.12 · 11", caption: "甜度刚刚好的晴朗午后" },
+    { src: "./photos/12.jpg", date: "2026.12 · 12", caption: "红蝴蝶结与闪闪发光的眼睛" },
+    { src: "./photos/13.jpg", date: "2026.12 · 13", caption: "被暖黄灯光包围的浪漫一刻" },
+    { src: "./photos/14.jpg", date: "2026.12 · 14", caption: "夜色花影下，悄悄许个圣诞愿望" },
+    { src: "./photos/15.jpg", date: "2026.12 · 15", caption: "认真挑选小确幸的背影也很迷人" },
   ],
+
+  // 6. 翻完第 15 张后的专属收尾彩蛋寄语（支持打字机逐字浮现，请自由改成你想说的话）
+  finale: {
+    eyebrow: "EPILOGUE · 冬日尾声",
+    lines: [
+      "翻完这 15 张瞬间，才发现原来每一个画面都闪着光。",
+      "（这里留给你改成最想对 TA 说的那段话——）",
+      "愿今年冬天落下的每一场雪，都带着好运与温暖落在你肩上。",
+      "往后的日子，也要一直吃好睡好、自由开心。",
+    ],
+    signature: "Merry Christmas & Always",
+  },
 };

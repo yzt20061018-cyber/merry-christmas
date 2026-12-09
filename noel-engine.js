@@ -8,35 +8,64 @@
   "use strict";
 
   /* ------------------------------------------------------------------------
-     1. Load Greeting from config.js (With Optional URL Override)
+     1. Load Greeting from config.js + XSS-Safe Dynamic ?to= URL Parameter
      ------------------------------------------------------------------------ */
   const USER_CFG = window.NOEL_CONFIG || {};
-  const greeting = {
-    title: USER_CFG.title || "Merry Christmas",
-    to: USER_CFG.to || "TO: 亲爱的你",
-    poem:
-      Array.isArray(USER_CFG.poem) && USER_CFG.poem.length
-        ? [...USER_CFG.poem]
-        : [
-            "圣诞快乐！",
-            "但愿这个冬天，爱与好运同在，",
-            "在无法预料的未来里，",
-            "我们平安就好。",
-            "祝眉目舒展，顺问冬安。",
-          ],
-  };
+
+  function sanitizeParamText(raw, maxLen = 24) {
+    if (typeof raw !== "string") return "";
+    // Strip control chars, angle brackets (defense-in-depth alongside textContent), collapse spaces
+    return raw
+      .replace(/[\u0000-\u001F\u007F<>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function formatRecipientLine(rawName) {
+    const clean = sanitizeParamText(rawName, 24);
+    if (!clean) return "TO: 亲爱的你";
+    if (/^to\s*[:：]/i.test(clean)) return clean;
+    return `To：${clean}`;
+  }
+
+  // Fallback chain: ?to= URL param -> config.toName -> config.to -> "亲爱的你"
+  let recipientRaw = USER_CFG.toName || USER_CFG.to || "亲爱的你";
+  let titleRaw = USER_CFG.title || "Merry Christmas";
+  let poemLines =
+    Array.isArray(USER_CFG.poem) && USER_CFG.poem.length
+      ? [...USER_CFG.poem]
+      : [
+          "圣诞快乐！",
+          "但愿这个冬天，爱与好运同在，",
+          "在无法预料的未来里，",
+          "我们平安就好。",
+          "祝眉目舒展，顺问冬安。",
+        ];
 
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("title")) greeting.title = params.get("title");
-    if (params.get("to")) greeting.to = params.get("to");
+    const urlTo = sanitizeParamText(params.get("to") || "", 24);
+    if (urlTo) recipientRaw = urlTo;
+    const urlTitle = sanitizeParamText(params.get("title") || "", 36);
+    if (urlTitle) titleRaw = urlTitle;
     if (params.get("poem")) {
-      const lines = params.get("poem").split("\n").filter((l) => l.trim().length > 0);
-      if (lines.length) greeting.poem = lines;
+      const lines = params
+        .get("poem")
+        .split("\n")
+        .map((l) => sanitizeParamText(l, 48))
+        .filter(Boolean);
+      if (lines.length) poemLines = lines;
     }
   } catch (_) {
     // ignore malformed params
   }
+
+  const greeting = {
+    title: titleRaw,
+    to: formatRecipientLine(recipientRaw),
+    poem: poemLines,
+  };
 
   document.title = greeting.title || "Merry Christmas";
 
@@ -683,6 +712,7 @@
     uniform float uOffsetX;
     uniform float uScatter;
     uniform float uBeat;
+    uniform float uFinaleBoost;
 
     varying vec3 vColor;
     varying float vAlpha;
@@ -847,16 +877,18 @@
           }
         }
       } else if (role < 6.5) {
-        float speed = aExtra.y;
-        float sway = aExtra.z;
+        float speed = aExtra.y * (1.0 + uFinaleBoost * 0.45);
+        float sway = aExtra.z * (1.0 + uFinaleBoost * 0.35);
         float yWrap = mod(aTarget.y - uTime * speed + 4.75, 9.5) - 4.75;
         float xSway = aTarget.x + sin(uTime * 0.55 + seed) * sway;
         pos = vec3(xSway, yWrap, aTarget.z);
-        alpha = 0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0);
+        col *= (1.0 + uFinaleBoost * 0.55);
+        size *= (1.0 + uFinaleBoost * 0.25);
+        alpha = (0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0)) * (1.0 + uFinaleBoost * 0.35);
       } else {
         // Role 7: Dreamy rising warm bokeh wish embers spiraling gently around the tree
         float appear = ss(6.2, 9.8, uTime);
-        float rise = aExtra.y;
+        float rise = aExtra.y * (1.0 + uFinaleBoost * 0.4);
         float rad = aExtra.z * (1.0 + uScatter * 0.65);
         float ang = aExtra.w + uTime * 0.16 + sin(uTime * 0.5 + seed) * 0.25;
         float cycle = fract(prog + uTime * rise * 0.16);
@@ -865,7 +897,9 @@
         pos = rotY(pos, uUserRotY * 0.85);
         float edgeFade = sin(cycle * 3.14159265);
         float flicker = 0.55 + 0.45 * sin(uTime * 2.4 + seed * 4.0);
-        alpha = appear * edgeFade * flicker * (0.48 + uBeat * 0.25);
+        col *= (1.0 + uFinaleBoost * 0.45);
+        size *= (1.0 + uFinaleBoost * 0.22);
+        alpha = appear * edgeFade * flicker * (0.48 + uBeat * 0.25 + uFinaleBoost * 0.35);
       }
 
       // Smooth GPU Galaxy Scatter Morph (Double-tap: Tree <-> Starfield Photo Galaxy)
@@ -1210,6 +1244,7 @@
     uOffsetX: gl.getUniformLocation(particleProg, "uOffsetX"),
     uScatter: gl.getUniformLocation(particleProg, "uScatter"),
     uBeat: gl.getUniformLocation(particleProg, "uBeat"),
+    uFinaleBoost: gl.getUniformLocation(particleProg, "uFinaleBoost"),
   };
 
   let fboScene = null, fboBloomA = null, fboBloomB = null, fboBloomC = null, fboBloomD = null;
@@ -1279,6 +1314,8 @@
     targetScatter: 0.0,
     scatter: 0.0,
     beat: 0.0,
+    targetFinaleBoost: 0.0,
+    finaleBoost: 0.0,
   };
 
   const frameListeners = [];
@@ -1384,6 +1421,7 @@
     gl.uniform1f(locP.uOffsetX, offsetX);
     gl.uniform1f(locP.uScatter, state.scatter);
     gl.uniform1f(locP.uBeat, state.beat);
+    gl.uniform1f(locP.uFinaleBoost, state.finaleBoost);
 
     gl.drawArrays(gl.POINTS, 0, sceneData.total);
 
@@ -1494,6 +1532,7 @@
     state.pitch += (state.targetPitch - state.pitch) * 0.1;
     state.zoom += (state.targetZoom - state.zoom) * 0.1;
     state.scatter += (state.targetScatter - state.scatter) * 0.075;
+    state.finaleBoost += (state.targetFinaleBoost - state.finaleBoost) * 0.055;
 
     updateCodeAndGreeting(state.time);
     drawFrame();
@@ -1636,6 +1675,12 @@
     },
     setMusicEnergy(val) {
       state.beat = clamp(val, 0, 1);
+    },
+    setFinaleBoost(val) {
+      state.targetFinaleBoost = clamp(val, 0, 1);
+    },
+    getRecipient() {
+      return greeting.to;
     },
     startExperience() {
       state.time = 0;

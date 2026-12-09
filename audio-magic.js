@@ -246,11 +246,31 @@
   window.addEventListener("pointerup", () => { ptrDown = false; });
   window.addEventListener("pointercancel", () => { ptrDown = false; });
 
-  // Hook double-tap starburst ripple onto NoelApp
+  // Hook double-tap starburst ripple & finale snow/starlight shower onto NoelApp
+  let finaleMode = false;
+  let lastFinaleSpark = 0;
+
   window.addEventListener("noel:galaxy-toggle", (e) => {
     const cx = e.detail && typeof e.detail.x === "number" ? e.detail.x : cw * 0.5;
     const cy = e.detail && typeof e.detail.y === "number" ? e.detail.y : ch * 0.48;
     spawnRipple(cx, cy);
+  });
+
+  window.addEventListener("noel:finale-open", () => {
+    finaleMode = true;
+    for (let i = 0; i < 24; i++) {
+      spawnTrailSpark(
+        cw * (0.15 + Math.random() * 0.7),
+        ch * (0.12 + Math.random() * 0.45),
+        0,
+        0,
+        true
+      );
+    }
+  });
+
+  window.addEventListener("noel:finale-close", () => {
+    finaleMode = false;
   });
 
   function drawFourPointStar(x, y, r, rgba) {
@@ -292,10 +312,15 @@
     ctx.clearRect(0, 0, cw, ch);
     ctx.globalCompositeOperation = "lighter";
 
-    // 2. Occasional shooting star across upper sky
+    // 2. Occasional shooting star across upper sky (slightly more frequent during finale)
     if (now >= nextMeteorAt) {
       spawnShootingStar();
-      nextMeteorAt = now + 4600 + Math.random() * 4400;
+      nextMeteorAt = now + (finaleMode ? 2400 + Math.random() * 2200 : 4600 + Math.random() * 4400);
+    }
+
+    if (finaleMode && now - lastFinaleSpark > 140) {
+      lastFinaleSpark = now;
+      spawnTrailSpark(Math.random() * cw, Math.random() * ch * 0.45, 0, 1.2, false);
     }
 
     for (let i = shootingStars.length - 1; i >= 0; i--) {
