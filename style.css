@@ -242,10 +242,20 @@ body {
 }
 
 .gesture-orb.active {
-  opacity: 0.95;
-  border-color: rgba(255, 145, 202, 0.72);
+  opacity: 0.92;
+  border-color: rgba(255, 145, 202, 0.62);
   color: #fff6fa;
-  box-shadow: 0 0 18px rgba(255, 118, 182, 0.45);
+  box-shadow: 0 0 16px rgba(255, 118, 182, 0.36);
+}
+
+.gesture-orb.hand-seen {
+  opacity: 1;
+  border-color: rgba(255, 224, 162, 0.95);
+  color: #fff6df;
+  box-shadow:
+    0 0 22px rgba(255, 210, 142, 0.72),
+    0 0 40px rgba(255, 130, 192, 0.35);
+  transform: scale(1.08);
 }
 
 .music-orb.playing {

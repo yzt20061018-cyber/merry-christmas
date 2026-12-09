@@ -1,16 +1,11 @@
 /* ==========================================================================
-   hand-gesture.js — Ultra-Low-False-Trigger 3-Gesture MediaPipe Controller
-   Runs invisibly in background (zero webcam PiP box) alongside mouse/touch.
-
-   Only 3 mutually exclusive, high-confidence gestures (intermediate hand
-   poses fall into NEUTRAL dead-zone and are completely ignored):
-     1. 🖐 Five Fingers Open  -> Tree Mode: expand Photo Wall
-                                 Photo Wall: enlarge frontmost photo
-     2. ✊ Fist / Hand Closed -> Photo Open: close photo cleanly
-                                 Photo Wall: gather back into Christmas Tree
-     3. ☝️ Index Finger Swipe -> Photo Open: swipe left = next (or 15th finale),
-                                             swipe right = previous
-                                 Photo Wall: swipe left/right = spin gallery
+   hand-gesture.js — Balanced, Ergonomic 3-Gesture MediaPipe Controller
+   Sweet spot between effortless triggering and rock-solid anti-misfire:
+     - Forgiving tilt-tolerant finger scoring (3/4 open, relaxed fist, relaxed point)
+     - 4-of-5 rolling majority vote (immune to single-frame landmark flicker)
+     - Blur-tolerant one-finger left/right swipe (survives 2 dropped frames)
+     - Zero self-camera box; subtle warm-gold halo on top-right Hand Orb when
+       your hand is seen in frame.
    ========================================================================== */
 
 (() => {
@@ -32,59 +27,87 @@
   let lastVideoTime = -1;
   let toastTimer = null;
 
-  // Debounce & cooldown state to eliminate false triggers
-  let candidatePose = "NEUTRAL";
-  let stableFrames = 0;
-  let latchedPose = "NEUTRAL"; // Must leave pose or expire cooldown before re-triggering
+  // Rolling 5-frame majority vote (fast ~160ms response + flicker immune)
+  const VOTE_WINDOW = 5;
+  const VOTE_NEEDED = 4;
+  let poseHistory = [];
+  let latchedPose = "NEUTRAL";
   let actionCooldownUntil = 0;
+
+  // Forgiving one-finger swipe tracker
   let swipeCooldownUntil = 0;
-  let indexTrack = []; // Rolling [{ x, t }] of index fingertip (lm[8]) while in ONE_FINGER pose
+  let indexTrack = [];
+  let missedPointFrames = 0;
 
-  const STABLE_REQUIRED = 7; // ~220ms steady hold required for OPEN / CLOSED
-  const ACTION_COOLDOWN_MS = 950;
-  const SWIPE_COOLDOWN_MS = 680;
-  const SWIPE_WINDOW_MS = 340;
-  const SWIPE_MIN_DX = 0.145; // Normalized frame width travel for crisp deliberate swipe
+  const ACTION_COOLDOWN_MS = 820;
+  const SWIPE_COOLDOWN_MS = 620;
+  const SWIPE_WINDOW_MS = 480;
+  const SWIPE_MIN_DX = 0.105; // Comfortable wrist flick across ~11% of frame
 
-  function showToast(msg) {
+  function showToast(msg, ms = 1800) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("show");
-    }, 1700);
+    }, ms);
   }
 
   function dist2D(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function classifyPoseStrict(lm) {
+  function classifyPoseBalanced(lm) {
     const wrist = lm[0];
-    const indexExt =
-      dist2D(lm[8], wrist) > dist2D(lm[6], wrist) * 1.18 &&
-      dist2D(lm[8], wrist) > dist2D(lm[5], wrist) * 1.32;
-    const middleExt = dist2D(lm[12], wrist) > dist2D(lm[10], wrist) * 1.18;
-    const ringExt = dist2D(lm[16], wrist) > dist2D(lm[14], wrist) * 1.18;
-    const pinkyExt = dist2D(lm[20], wrist) > dist2D(lm[18], wrist) * 1.18;
+    const rIdx = dist2D(lm[8], wrist) / Math.max(0.02, dist2D(lm[6], wrist));
+    const rMid = dist2D(lm[12], wrist) / Math.max(0.02, dist2D(lm[10], wrist));
+    const rRing = dist2D(lm[16], wrist) / Math.max(0.02, dist2D(lm[14], wrist));
+    const rPink = dist2D(lm[20], wrist) / Math.max(0.02, dist2D(lm[18], wrist));
 
-    const indexCurled = dist2D(lm[8], wrist) < dist2D(lm[6], wrist) * 1.05;
-    const middleCurled = dist2D(lm[12], wrist) < dist2D(lm[10], wrist) * 1.05;
-    const ringCurled = dist2D(lm[16], wrist) < dist2D(lm[14], wrist) * 1.05;
-    const pinkyCurled = dist2D(lm[20], wrist) < dist2D(lm[18], wrist) * 1.05;
+    const ratios = [rIdx, rMid, rRing, rPink];
+    let extCount = 0;
+    let strongExt = 0;
+    for (const r of ratios) {
+      if (r > 1.11) extCount++;
+      if (r > 1.17) strongExt++;
+    }
+    const avg = (rIdx + rMid + rRing + rPink) * 0.25;
 
-    // 1. All 4 fingers clearly open -> OPEN
-    if (indexExt && middleExt && ringExt && pinkyExt) return "OPEN";
+    // 1. ☝️ Relaxed pointing finger: index clearly higher than middle & ring
+    if (
+      rIdx > 1.14 &&
+      rIdx - rMid > 0.13 &&
+      rIdx - rRing > 0.14 &&
+      rMid < 1.16 &&
+      rRing < 1.14
+    ) {
+      return "ONE_FINGER";
+    }
 
-    // 2. All 4 fingers clearly curled -> CLOSED
-    if (indexCurled && middleCurled && ringCurled && pinkyCurled) return "CLOSED";
+    // 2. 🖐 Open hand: at least 3 of 4 fingers extended (works naturally even if pinky tilts)
+    if (extCount >= 3 && strongExt >= 2) {
+      return "OPEN";
+    }
 
-    // 3. Strictly ONLY index finger extended, other 3 curled -> ONE_FINGER
-    if (indexExt && middleCurled && ringCurled && pinkyCurled) return "ONE_FINGER";
+    // 3. ✊ Closed / relaxed fist: no fingers clearly open, low average extension
+    if (extCount === 0 || (extCount <= 1 && avg < 1.07 && rIdx < 1.12)) {
+      return "CLOSED";
+    }
 
-    // Everything in between is an ignored transition dead-zone!
     return "NEUTRAL";
+  }
+
+  function majorityPose() {
+    if (poseHistory.length < VOTE_WINDOW) return null;
+    const counts = { OPEN: 0, CLOSED: 0, NEUTRAL: 0 };
+    for (const p of poseHistory) {
+      if (counts[p] !== undefined) counts[p]++;
+    }
+    if (counts.OPEN >= VOTE_NEEDED) return "OPEN";
+    if (counts.CLOSED >= VOTE_NEEDED) return "CLOSED";
+    if (counts.NEUTRAL >= 3) return "NEUTRAL";
+    return null;
   }
 
   function handleIndexSwipe(lm, now) {
@@ -99,36 +122,34 @@
     const dx = tipX - indexTrack[0].x;
     if (Math.abs(dx) < SWIPE_MIN_DX) return;
 
-    // Raw front camera X is unmirrored: user swiping LEFT increases raw X (+dx)
+    // Raw front camera X is unmirrored: swiping real hand LEFT increases raw X (+dx)
     const swipedLeft = dx > 0;
     indexTrack = [];
     swipeCooldownUntil = now + SWIPE_COOLDOWN_MS;
-    actionCooldownUntil = now + 500;
+    actionCooldownUntil = now + 480;
 
     if (wall && wall.isSpotlightOpen()) {
       if (wall.isFinaleOpen && wall.isFinaleOpen()) return;
       if (swipedLeft) {
         wall.nextPhoto();
-        showToast("☝️ 下一张");
+        showToast("☝️ 下一张", 1200);
       } else {
         wall.prevPhoto();
-        showToast("☝️ 上一张");
+        showToast("☝️ 上一张", 1200);
       }
     } else if (app.isGalaxy && app.isGalaxy()) {
-      // Gently spin the 3D Photo Wall carousel left/right to bring another photo forward
       if (typeof app.nudgeOrbit === "function") {
-        app.nudgeOrbit(swipedLeft ? -0.78 : 0.78);
+        app.nudgeOrbit(swipedLeft ? -0.82 : 0.82);
       }
-      showToast(swipedLeft ? "☝️ 向左切换照片" : "☝️ 向右切换照片");
+      showToast(swipedLeft ? "☝️ 切换下一张" : "☝️ 切换上一张", 1200);
     }
   }
 
   function handleSteadyPose(pose, now) {
-    if (pose === "NEUTRAL" || pose === "ONE_FINGER") {
-      latchedPose = pose;
+    if (pose === "NEUTRAL") {
+      latchedPose = "NEUTRAL";
       return;
     }
-
     if (pose === latchedPose || now < actionCooldownUntil) return;
 
     const inGalaxy = !!(app.isGalaxy && app.isGalaxy());
@@ -167,32 +188,35 @@
         try {
           const res = landmarker.detectForVideo(video, now);
           if (res && res.landmarks && res.landmarks.length > 0) {
+            orb.classList.add("hand-seen");
             const lm = res.landmarks[0];
-            const pose = classifyPoseStrict(lm);
+            const pose = classifyPoseBalanced(lm);
 
             if (pose === "ONE_FINGER") {
-              candidatePose = "ONE_FINGER";
-              stableFrames = 0;
+              missedPointFrames = 0;
+              poseHistory = [];
               latchedPose = "ONE_FINGER";
               handleIndexSwipe(lm, now);
             } else {
-              indexTrack = [];
-              if (pose === candidatePose) {
-                stableFrames++;
+              // Tolerate up to 2 blurry frames mid-swipe before clearing index trajectory
+              if (indexTrack.length > 0 && missedPointFrames < 2) {
+                missedPointFrames++;
+                handleIndexSwipe(lm, now);
               } else {
-                candidatePose = pose;
-                stableFrames = 1;
+                indexTrack = [];
+                missedPointFrames = 0;
               }
-              if (pose === "NEUTRAL" && stableFrames >= 3) {
-                latchedPose = "NEUTRAL";
-              } else if (stableFrames >= STABLE_REQUIRED) {
-                handleSteadyPose(pose, now);
-              }
+
+              poseHistory.push(pose);
+              if (poseHistory.length > VOTE_WINDOW) poseHistory.shift();
+              const voted = majorityPose();
+              if (voted) handleSteadyPose(voted, now);
             }
           } else {
+            orb.classList.remove("hand-seen");
             indexTrack = [];
-            candidatePose = "NEUTRAL";
-            stableFrames = 0;
+            missedPointFrames = 0;
+            poseHistory = [];
             latchedPose = "NEUTRAL";
           }
         } catch (_) {
@@ -256,7 +280,7 @@
       starting = false;
       orb.classList.add("active");
       orb.setAttribute("aria-pressed", "true");
-      if (!silent) showToast("手势已开启：🖐张开放大 · ✊合拢收回 · ☝️单指划动切换");
+      showToast("✨ 手势已就绪：🖐张开放大 · ✊合拢收回 · ☝️单指划动", 2600);
       loop();
     } catch (_) {
       starting = false;
@@ -274,12 +298,12 @@
       stream = null;
     }
     video.srcObject = null;
-    orb.classList.remove("active");
+    orb.classList.remove("active", "hand-seen");
     orb.setAttribute("aria-pressed", "false");
     indexTrack = [];
-    candidatePose = "NEUTRAL";
+    missedPointFrames = 0;
+    poseHistory = [];
     latchedPose = "NEUTRAL";
-    stableFrames = 0;
     if (!silent) showToast("AI 手势已关闭");
   }
 
