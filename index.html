@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500&family=Zhi+Mang+Xing&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261209h" />
+  <link rel="stylesheet" href="./style.css?v=20261209i" />
 </head>
 <body>
   <!-- Poetic Golden Stardust Opening Splash (Click/Tap Anywhere to Enter & Start BGM) -->
@@ -89,24 +89,8 @@
       </button>
     </div>
 
-    <!-- Compact Bottom-Left AI Hand Tracking PiP HUD (Only visible while active) -->
-    <aside class="gesture-hud" id="gesture-hud" hidden aria-label="AI 手势追踪面板">
-      <div class="gesture-preview-wrap">
-        <video id="gesture-video" autoplay playsinline muted></video>
-        <canvas id="gesture-skeleton" width="320" height="220"></canvas>
-        <span class="gesture-live-dot" id="gesture-live-dot"></span>
-        <button type="button" class="gesture-close-btn" id="btn-gesture-close" aria-label="关闭手势控制">×</button>
-      </div>
-      <div class="gesture-meta">
-        <div class="gesture-state" id="gesture-state">正在开启摄像头…</div>
-        <div class="gesture-hints">
-          <span>✊ 聚树</span>
-          <span>🖐 星河</span>
-          <span>👌 看图</span>
-          <span>👋 旋转</span>
-        </div>
-      </div>
-    </aside>
+    <!-- Hidden Background Camera Feed for Immersive Gesture Tracking (Zero Visual Clutter) -->
+    <video id="gesture-video" class="sr-video" autoplay playsinline muted aria-hidden="true"></video>
 
     <!-- Brief Translucent Gesture Feedback Toast -->
     <div class="gesture-toast" id="gesture-toast" aria-live="polite"></div>
@@ -143,11 +127,11 @@
     </div>
   </main>
 
-  <script src="./config.js?v=20261209h"></script>
-  <script src="./noel-engine.js?v=20261209h"></script>
-  <script src="./photo-wall.js?v=20261209h"></script>
-  <script src="./audio-magic.js?v=20261209h"></script>
-  <script src="./hand-gesture.js?v=20261209h"></script>
-  <script src="./intro-splash.js?v=20261209h"></script>
+  <script src="./config.js?v=20261209i"></script>
+  <script src="./noel-engine.js?v=20261209i"></script>
+  <script src="./photo-wall.js?v=20261209i"></script>
+  <script src="./audio-magic.js?v=20261209i"></script>
+  <script src="./hand-gesture.js?v=20261209i"></script>
+  <script src="./intro-splash.js?v=20261209i"></script>
 </body>
 </html>

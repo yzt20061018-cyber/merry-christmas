@@ -172,9 +172,12 @@
     leaveStart = performance.now();
     splash.classList.add("leaving");
 
-    // 1. Start Silent Night BGM immediately inside user gesture (100% iOS/WeChat safe!)
+    // 1. Start Silent Night BGM + Immersive Background AI Hand Gestures inside user gesture
     if (window.NoelAudio && typeof window.NoelAudio.startNow === "function") {
       window.NoelAudio.startNow(1500);
+    }
+    if (window.NoelGesture && typeof window.NoelGesture.start === "function") {
+      window.NoelGesture.start(true);
     }
 
     // 2. Begin noel.js & 3D gift opening choreography right as gold dust opens up

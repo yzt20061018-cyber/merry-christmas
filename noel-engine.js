@@ -1524,8 +1524,10 @@
     );
   }
 
+  let lastPointerDragAt = 0;
+
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, .top-orbs, .gesture-hud")) return;
+    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, .top-orbs")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       downX = e.clientX;
@@ -1546,6 +1548,7 @@
 
     if (pointers.size === 1) {
       movedDist += Math.hypot(dx, dy);
+      if (movedDist > 3) lastPointerDragAt = performance.now();
       state.targetUserRotY += dx * 0.0075;
       state.targetPitch = clamp(state.targetPitch + dy * 0.0042, -0.35, 0.55);
     } else if (pointers.size === 2) {
@@ -1626,6 +1629,8 @@
       }
     },
     setTargetOrbit(yaw, pitch) {
+      // Yield politely while mouse/touch drag is active so both controls feel silky & conflict-free
+      if (pointers.size > 0 || performance.now() - lastPointerDragAt < 1100) return;
       state.targetUserRotY = yaw;
       state.targetPitch = clamp(pitch, -0.35, 0.55);
     },

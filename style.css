@@ -264,101 +264,15 @@ body {
   transform: rotate(-45deg);
 }
 
-/* Compact Bottom-Left AI Hand Tracking PiP HUD */
-.gesture-hud {
-  position: absolute;
-  left: max(18px, calc(env(safe-area-inset-left) + 12px));
-  bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
-  z-index: 25;
-  width: 196px;
-  border-radius: 14px;
-  overflow: hidden;
-  background: rgba(14, 9, 16, 0.82);
-  border: 1px solid rgba(255, 170, 214, 0.28);
-  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.72), 0 0 26px rgba(255, 108, 178, 0.16);
-  backdrop-filter: blur(12px);
-}
-
-.gesture-hud[hidden] {
-  display: none;
-}
-
-.gesture-preview-wrap {
-  position: relative;
-  width: 100%;
-  height: 112px;
-  background: #0a060c;
-  overflow: hidden;
-}
-
-#gesture-video,
-#gesture-skeleton {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
-}
-
-#gesture-video {
-  opacity: 0.72;
-}
-
-.gesture-live-dot {
-  position: absolute;
-  top: 8px;
-  left: 9px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ff6fb4;
-  box-shadow: 0 0 10px #ff6fb4;
-}
-
-.gesture-live-dot.ready {
-  background: #72e8aa;
-  box-shadow: 0 0 10px #72e8aa;
-}
-
-.gesture-close-btn {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(0, 0, 0, 0.56);
-  color: rgba(255, 240, 248, 0.88);
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.gesture-close-btn:hover {
-  background: rgba(235, 80, 150, 0.88);
-}
-
-.gesture-meta {
-  padding: 8px 10px 9px;
-}
-
-.gesture-state {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #ffe8f3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gesture-hints {
-  margin-top: 5px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: rgba(255, 214, 234, 0.62);
+/* Hidden offscreen camera feed (immersive background gesture recognition) */
+.sr-video {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .gesture-toast {
@@ -983,20 +897,6 @@ body {
   .whisper-hint {
     font-size: 10.5px;
     letter-spacing: 0.1em;
-  }
-
-  .gesture-hud {
-    left: 12px;
-    bottom: max(40px, calc(env(safe-area-inset-bottom) + 32px));
-    width: 150px;
-  }
-
-  .gesture-preview-wrap {
-    height: 86px;
-  }
-
-  .gesture-hints {
-    font-size: 9px;
   }
 }
 
