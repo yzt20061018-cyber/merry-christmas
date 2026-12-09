@@ -528,21 +528,41 @@
 
     setFinaleAtmosphere(true);
 
-    // Smooth character-by-character typewriter effect with warm blinking caret
+    // Smooth character-by-character typewriter effect (tap letter body to reveal instantly)
     let lineIdx = 0;
     let charIdx = 0;
+    let typingDone = false;
     const caret = document.createElement("span");
     caret.className = "finale-caret";
     caret.setAttribute("aria-hidden", "true");
 
+    function finishTyping() {
+      if (typingDone) return;
+      typingDone = true;
+      stopFinaleTypewriter();
+      caret.remove();
+      for (let i = 0; i < lines.length; i++) {
+        lineEls[i].textContent = lines[i];
+      }
+      if (finaleSign) finaleSign.classList.add("shown");
+      setTimeout(() => {
+        if (finaleAcceptWrap) finaleAcceptWrap.classList.add("revealed");
+        if (finaleActions) finaleActions.classList.add("revealed");
+        if (finaleCard) {
+          finaleCard.scrollTo({ top: finaleCard.scrollHeight, behavior: "smooth" });
+        }
+      }, 260);
+    }
+
+    finaleBody.onclick = (e) => {
+      e.stopPropagation();
+      if (!typingDone) finishTyping();
+    };
+
     function typeNext() {
+      if (typingDone) return;
       if (lineIdx >= lines.length) {
-        caret.remove();
-        if (finaleSign) finaleSign.classList.add("shown");
-        setTimeout(() => {
-          if (finaleAcceptWrap) finaleAcceptWrap.classList.add("revealed");
-          if (finaleActions) finaleActions.classList.add("revealed");
-        }, 320);
+        finishTyping();
         return;
       }
       const text = lines[lineIdx];
@@ -551,18 +571,23 @@
       el.textContent = text.slice(0, charIdx);
       el.appendChild(caret);
 
+      if (finaleCard && finaleCard.scrollHeight > finaleCard.clientHeight) {
+        finaleCard.scrollTop = finaleCard.scrollHeight;
+      }
+
       if (charIdx < text.length) {
         const ch = text[charIdx - 1];
-        const delay = /[，。！？：、—…]/.test(ch) ? 150 : 48;
+        const delay = /[，。！？：、—…（）]/.test(ch) ? 115 : 34;
         finaleTimer = setTimeout(typeNext, delay);
       } else {
         lineIdx++;
         charIdx = 0;
-        finaleTimer = setTimeout(typeNext, 320);
+        finaleTimer = setTimeout(typeNext, 240);
       }
     }
 
-    finaleTimer = setTimeout(typeNext, 260);
+    if (finaleCard) finaleCard.scrollTop = 0;
+    finaleTimer = setTimeout(typeNext, 240);
   }
 
   function closeSpotlight() {
