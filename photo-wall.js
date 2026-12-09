@@ -206,12 +206,14 @@
 
   let focusedIdx = -1;
   let frontmostIdx = 0;
+  let inGalaxyMode = false;
+  let lastClosedAt = 0;
 
   const photoCardEls = photos.map((item, idx) => {
     const card = document.createElement("article");
     card.className = "polaroid-card";
     card.setAttribute("role", "button");
-    card.setAttribute("tabindex", "0");
+    card.setAttribute("tabindex", "-1");
     card.setAttribute("aria-label", `查看照片：${item.title}`);
     card.innerHTML = `
       <span class="polaroid-pin" aria-hidden="true"></span>
@@ -220,10 +222,12 @@
     `;
     card.querySelector(".polaroid-caption").textContent = item.title;
     card.addEventListener("click", (e) => {
+      if (!inGalaxyMode) return;
       e.stopPropagation();
       openSpotlight(idx);
     });
     card.addEventListener("keydown", (e) => {
+      if (!inGalaxyMode) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         openSpotlight(idx);
@@ -259,6 +263,10 @@
 
     const n = photos.length;
     const sc = smoothstep(0, 1, cam.scatter);
+    inGalaxyMode = cam.scatter >= 0.65;
+    if (!inGalaxyMode && !photoSpotlight.hidden) {
+      closeSpotlight();
+    }
     const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
     const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
     const fov = 2.08;
@@ -345,15 +353,17 @@
       el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       el.style.opacity = cardAlpha.toFixed(3);
       el.style.zIndex = String(Math.round(100 + rz * 30));
-      el.style.pointerEvents = cardAlpha > 0.35 ? "auto" : "none";
+      const clickable = inGalaxyMode && cardAlpha > 0.35;
+      el.style.pointerEvents = clickable ? "auto" : "none";
+      el.style.cursor = clickable ? "pointer" : "default";
     }
   });
 
   /* ------------------------------------------------------------------------
-     4. Spotlight Modal + Mobile Touch Swipe Left/Right
+     4. Spotlight Modal + Mobile Touch Swipe Left/Right + Easy Tap-to-Close
      ------------------------------------------------------------------------ */
   function openSpotlight(idx) {
-    if (!photos.length) return;
+    if (!photos.length || !inGalaxyMode) return;
     focusedIdx = ((idx % photos.length) + photos.length) % photos.length;
     const item = photos[focusedIdx];
     spotlightImg.src = item.src;
@@ -364,24 +374,41 @@
   }
 
   function closeSpotlight() {
+    if (photoSpotlight.hidden && focusedIdx === -1) return;
     focusedIdx = -1;
+    lastClosedAt = performance.now();
     photoSpotlight.hidden = true;
   }
 
-  btnSpotlightClose.addEventListener("click", closeSpotlight);
+  btnSpotlightClose.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeSpotlight();
+  });
   spotlightBackdrop.addEventListener("click", closeSpotlight);
-  btnPhotoPrev.addEventListener("click", () => openSpotlight(focusedIdx - 1));
-  btnPhotoNext.addEventListener("click", () => openSpotlight(focusedIdx + 1));
+  btnPhotoPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openSpotlight(focusedIdx - 1);
+  });
+  btnPhotoNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openSpotlight(focusedIdx + 1);
+  });
 
-  // Mobile swipe left/right inside spotlight to flip through photos
+  // Mobile swipe left/right flips photos; gentle tap on photo itself also closes effortlessly
   let swipeStartX = 0;
+  let swipeStartY = 0;
   spotlightPolaroid.addEventListener("pointerdown", (e) => {
     swipeStartX = e.clientX;
+    swipeStartY = e.clientY;
   });
   spotlightPolaroid.addEventListener("pointerup", (e) => {
+    if (e.target.closest("button")) return;
     const dx = e.clientX - swipeStartX;
-    if (Math.abs(dx) > 45) {
+    const dy = e.clientY - swipeStartY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
       openSpotlight(dx < 0 ? focusedIdx + 1 : focusedIdx - 1);
+    } else if (Math.hypot(dx, dy) < 12) {
+      closeSpotlight();
     }
   });
 
@@ -394,7 +421,10 @@
 
   window.NoelPhotoWall = {
     openFrontmost() {
+      if (!inGalaxyMode) return false;
+      if (performance.now() - lastClosedAt < 1200) return false;
       openSpotlight(frontmostIdx);
+      return !photoSpotlight.hidden;
     },
     openAt(idx) {
       openSpotlight(idx);

@@ -1107,8 +1107,8 @@
     whisperHint.classList.toggle("soft", ready && hasInteracted);
     whisperHint.textContent =
       state.targetScatter > 0.5
-        ? "双击星空 聚拢圣诞树 · 轻点照片 查看回忆"
-        : "双击星空 展开回忆星河 · 轻点照片 查看回忆";
+        ? "轻点照片 放大回忆 · 双击星空 返回圣诞树"
+        : "双击星空 展开回忆照片墙";
   }
 
   function updateCodeAndGreeting(timeSec) {
@@ -1289,6 +1289,9 @@
     if (state.targetScatter > 0.5 && state.time < 14.4) {
       state.time = 15.0;
       greetingPanelEl.classList.add("instant-reveal");
+    }
+    if (state.targetScatter < 0.5 && window.NoelPhotoWall && window.NoelPhotoWall.closeSpotlight) {
+      window.NoelPhotoWall.closeSpotlight();
     }
     stage.classList.toggle("galaxy-mode", state.targetScatter > 0.5);
     updateWhisperHint();
@@ -1611,6 +1614,9 @@
   window.NoelApp = {
     onFrame(cb) {
       frameListeners.push(cb);
+    },
+    isGalaxy() {
+      return state.targetScatter > 0.5 && state.scatter > 0.55;
     },
     setScatter(val, immediate = false) {
       const prev = state.targetScatter;

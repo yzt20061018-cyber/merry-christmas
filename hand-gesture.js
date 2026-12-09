@@ -119,14 +119,20 @@
     }
 
     if (g === "PINCH") {
+      // Only allow pinching to zoom photos when already in Galaxy Photo Wall mode!
+      if (!app.isGalaxy || !app.isGalaxy()) {
+        return;
+      }
       pinchReleaseFrames = 0;
       if (currentGesture !== "PINCH") {
         currentGesture = "PINCH";
         stateEl.textContent = "👌 捏合 · 查看照片";
         if (wall && !wall.isSpotlightOpen()) {
-          wall.openFrontmost();
-          pinchOpenedSpotlight = true;
-          showToast("👌 捏合 · 聚焦圣诞回忆");
+          const opened = wall.openFrontmost();
+          if (opened) {
+            pinchOpenedSpotlight = true;
+            showToast("👌 捏合 · 聚焦圣诞回忆");
+          }
         }
       }
       return;
@@ -134,7 +140,7 @@
 
     if (pinchOpenedSpotlight && wall && wall.isSpotlightOpen()) {
       pinchReleaseFrames++;
-      if (pinchReleaseFrames > 14) {
+      if (pinchReleaseFrames > 10) {
         wall.closeSpotlight();
         pinchOpenedSpotlight = false;
       }
@@ -145,6 +151,10 @@
 
     if (g === "FIST") {
       stateEl.textContent = "✊ 握拳 · 聚拢成树";
+      if (wall && wall.isSpotlightOpen()) {
+        wall.closeSpotlight();
+        pinchOpenedSpotlight = false;
+      }
       app.setScatter(0);
       showToast("✊ 握拳 · 聚拢圣诞树");
     } else if (g === "OPEN") {
