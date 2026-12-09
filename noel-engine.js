@@ -1618,6 +1618,11 @@
     setMusicEnergy(val) {
       state.beat = clamp(val, 0, 1);
     },
+    startExperience() {
+      state.time = 0;
+      state.paused = false;
+      updateCodeAndGreeting(0);
+    },
     toggleGalaxy,
     replay,
     redraw: drawFrame,
@@ -1634,6 +1639,7 @@
   };
 
   const initParams = new URLSearchParams(window.location.search);
+  const hasSplashEl = !!document.getElementById("intro-splash");
   if (initParams.has("t")) {
     const tVal = parseFloat(initParams.get("t"));
     if (!Number.isNaN(tVal)) {
@@ -1642,6 +1648,9 @@
       state.paused = initParams.get("pause") === "1";
       greetingPanelEl.classList.add("instant-reveal");
     }
+  } else if (hasSplashEl && initParams.get("skipSplash") !== "1") {
+    // Wait cleanly at t=0 until visitor clicks the opening splash screen
+    state.paused = true;
   }
   if (initParams.has("scatter")) {
     const sVal = parseFloat(initParams.get("scatter"));

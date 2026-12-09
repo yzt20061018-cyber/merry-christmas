@@ -113,18 +113,35 @@
     });
   }
 
-  // Try gentle autoplay immediately; if blocked by iOS/WeChat/Chrome, fade in on VERY FIRST gesture
-  playMusic(1600);
+  window.NoelAudio = {
+    startNow(fadeMs = 1500) {
+      userMuted = false;
+      return playMusic(fadeMs);
+    },
+  };
 
-  // WeChat iOS JSBridge instant autoplay hook
+  const splashActiveAtLoad =
+    !!document.getElementById("intro-splash") &&
+    !new URLSearchParams(window.location.search).has("t") &&
+    new URLSearchParams(window.location.search).get("skipSplash") !== "1";
+
+  if (!splashActiveAtLoad) {
+    // Try gentle autoplay immediately when bypassing splash
+    playMusic(1600);
+  } else {
+    setOrbState("waiting");
+  }
+
+  // WeChat iOS JSBridge instant autoplay hook (only when splash is not blocking)
   document.addEventListener("WeixinJSBridgeReady", () => {
-    if (!userMuted && !isPlaying) playMusic(1400);
+    const sp = document.getElementById("intro-splash");
+    if ((!sp || sp.hidden) && !userMuted && !isPlaying) playMusic(1400);
   });
 
   function unlockOnFirstGesture(e) {
     if (e.target && e.target.closest && e.target.closest("#music-orb")) return;
     if (!userMuted && !isPlaying) {
-      playMusic(1200);
+      playMusic(1300);
     }
     window.removeEventListener("pointerdown", unlockOnFirstGesture, true);
     window.removeEventListener("keydown", unlockOnFirstGesture, true);
