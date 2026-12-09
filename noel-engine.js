@@ -1681,6 +1681,9 @@
       state.targetUserRotY = yaw;
       state.targetPitch = clamp(pitch, -0.35, 0.55);
     },
+    nudgeOrbit(deltaYaw) {
+      state.targetUserRotY += deltaYaw;
+    },
     setMusicEnergy(val) {
       state.beat = clamp(val, 0, 1);
     },

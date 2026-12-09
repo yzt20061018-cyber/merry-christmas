@@ -723,17 +723,30 @@
   window.NoelPhotoWall = {
     openFrontmost() {
       if (!inGalaxyMode) return false;
-      if (performance.now() - lastClosedAt < 1200) return false;
+      if (performance.now() - lastClosedAt < 900) return false;
       openSpotlight(frontmostIdx);
       return !photoSpotlight.hidden;
     },
     openAt(idx) {
       openSpotlight(idx);
     },
+    nextPhoto() {
+      if (photoSpotlight.hidden || finaleActive) return false;
+      goNext();
+      return true;
+    },
+    prevPhoto() {
+      if (photoSpotlight.hidden || finaleActive) return false;
+      goPrev();
+      return true;
+    },
     openFinale: openFinaleCard,
     closeSpotlight,
     isSpotlightOpen() {
       return !photoSpotlight.hidden;
+    },
+    isFinaleOpen() {
+      return finaleActive;
     },
   };
 
