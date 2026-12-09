@@ -31,6 +31,9 @@
   const btnFinaleClose = document.getElementById("btn-finale-close");
   const btnFinaleReplay = document.getElementById("btn-finale-replay");
   const btnFinaleBack = document.getElementById("btn-finale-back");
+  const finaleAcceptWrap = document.getElementById("finale-accept-wrap");
+  const btnFinaleAccept = document.getElementById("btn-finale-accept");
+  const finaleActions = document.getElementById("finale-actions");
 
   /* ------------------------------------------------------------------------
      1. Curated Default Artworks (Shown until user puts photos into config.js)
@@ -503,6 +506,12 @@
       finaleSign.textContent = finaleConfig.signature || "Merry Christmas";
       finaleSign.classList.remove("shown");
     }
+    if (finaleAcceptWrap) finaleAcceptWrap.classList.remove("revealed");
+    if (finaleActions) finaleActions.classList.remove("revealed");
+    if (btnFinaleAccept) {
+      btnFinaleAccept.classList.remove("accepted");
+      btnFinaleAccept.textContent = finaleConfig.acceptLabel || "收下这份圣诞祝福";
+    }
 
     const lines =
       Array.isArray(finaleConfig.lines) && finaleConfig.lines.length
@@ -528,7 +537,12 @@
 
     function typeNext() {
       if (lineIdx >= lines.length) {
+        caret.remove();
         if (finaleSign) finaleSign.classList.add("shown");
+        setTimeout(() => {
+          if (finaleAcceptWrap) finaleAcceptWrap.classList.add("revealed");
+          if (finaleActions) finaleActions.classList.add("revealed");
+        }, 320);
         return;
       }
       const text = lines[lineIdx];
@@ -539,12 +553,12 @@
 
       if (charIdx < text.length) {
         const ch = text[charIdx - 1];
-        const delay = /[，。！？、—…]/.test(ch) ? 160 : 52;
+        const delay = /[，。！？：、—…]/.test(ch) ? 150 : 48;
         finaleTimer = setTimeout(typeNext, delay);
       } else {
         lineIdx++;
         charIdx = 0;
-        finaleTimer = setTimeout(typeNext, 340);
+        finaleTimer = setTimeout(typeNext, 320);
       }
     }
 
@@ -597,6 +611,26 @@
     btnFinaleReplay.addEventListener("click", (e) => {
       e.stopPropagation();
       openSpotlight(0);
+    });
+  }
+  if (btnFinaleAccept) {
+    btnFinaleAccept.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rect = btnFinaleAccept.getBoundingClientRect();
+      btnFinaleAccept.classList.add("accepted");
+      btnFinaleAccept.textContent =
+        finaleConfig.acceptedLabel || "✨ 已签收 · 2027 也要一起走";
+      if (typeof app.triggerWishBurst === "function") {
+        app.triggerWishBurst();
+      }
+      window.dispatchEvent(
+        new CustomEvent("noel:wish-accepted", {
+          detail: {
+            x: rect.left + rect.width * 0.5,
+            y: rect.top + rect.height * 0.5,
+          },
+        })
+      );
     });
   }
 

@@ -273,6 +273,23 @@
     finaleMode = false;
   });
 
+  window.addEventListener("noel:wish-accepted", (e) => {
+    const cx = e.detail && typeof e.detail.x === "number" ? e.detail.x : cw * 0.5;
+    const cy = e.detail && typeof e.detail.y === "number" ? e.detail.y : ch * 0.65;
+    spawnRipple(cx, cy);
+    spawnShootingStar();
+    setTimeout(spawnShootingStar, 420);
+    for (let i = 0; i < 42; i++) {
+      spawnTrailSpark(
+        cx + (Math.random() - 0.5) * 220,
+        cy + (Math.random() - 0.5) * 90,
+        (Math.random() - 0.5) * 14,
+        -6 - Math.random() * 10,
+        true
+      );
+    }
+  });
+
   function drawFourPointStar(x, y, r, rgba) {
     ctx.fillStyle = rgba;
     ctx.beginPath();

@@ -713,6 +713,7 @@
     uniform float uScatter;
     uniform float uBeat;
     uniform float uFinaleBoost;
+    uniform float uWishBurst;
 
     varying vec3 vColor;
     varying float vAlpha;
@@ -807,7 +808,9 @@
           pos = rotY(pos, sin(uTime * 0.85) * 0.22 + uUserRotY);
 
           float ignFlash = exp(-pow((heartT - 0.72) * 5.0, 2.0));
-          col *= (0.98 + 0.55 * ignFlash + uBeat * 0.26);
+          float burstTwinkle = uWishBurst * (0.85 + 0.55 * sin(uTime * 12.0 + seed * 8.0));
+          col *= (0.98 + 0.55 * ignFlash + uBeat * 0.26 + burstTwinkle);
+          size *= (1.0 + uWishBurst * 0.32);
           float tw = 0.76 + 0.24 * sin(uTime * 4.2 + seed * 6.0);
           alpha = smoothstep(0.0, 0.35, heartT) * tw;
         }
@@ -877,18 +880,18 @@
           }
         }
       } else if (role < 6.5) {
-        float speed = aExtra.y * (1.0 + uFinaleBoost * 0.45);
-        float sway = aExtra.z * (1.0 + uFinaleBoost * 0.35);
+        float speed = aExtra.y * (1.0 + uFinaleBoost * 0.45 + uWishBurst * 1.65);
+        float sway = aExtra.z * (1.0 + uFinaleBoost * 0.35 + uWishBurst * 0.65);
         float yWrap = mod(aTarget.y - uTime * speed + 4.75, 9.5) - 4.75;
         float xSway = aTarget.x + sin(uTime * 0.55 + seed) * sway;
         pos = vec3(xSway, yWrap, aTarget.z);
-        col *= (1.0 + uFinaleBoost * 0.55);
-        size *= (1.0 + uFinaleBoost * 0.25);
-        alpha = (0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0)) * (1.0 + uFinaleBoost * 0.35);
+        col *= (1.0 + uFinaleBoost * 0.55 + uWishBurst * 0.85);
+        size *= (1.0 + uFinaleBoost * 0.25 + uWishBurst * 0.42);
+        alpha = (0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0)) * (1.0 + uFinaleBoost * 0.35 + uWishBurst * 0.45);
       } else {
         // Role 7: Dreamy rising warm bokeh wish embers spiraling gently around the tree
         float appear = ss(6.2, 9.8, uTime);
-        float rise = aExtra.y * (1.0 + uFinaleBoost * 0.4);
+        float rise = aExtra.y * (1.0 + uFinaleBoost * 0.4 + uWishBurst * 1.2);
         float rad = aExtra.z * (1.0 + uScatter * 0.65);
         float ang = aExtra.w + uTime * 0.16 + sin(uTime * 0.5 + seed) * 0.25;
         float cycle = fract(prog + uTime * rise * 0.16);
@@ -897,9 +900,9 @@
         pos = rotY(pos, uUserRotY * 0.85);
         float edgeFade = sin(cycle * 3.14159265);
         float flicker = 0.55 + 0.45 * sin(uTime * 2.4 + seed * 4.0);
-        col *= (1.0 + uFinaleBoost * 0.45);
-        size *= (1.0 + uFinaleBoost * 0.22);
-        alpha = appear * edgeFade * flicker * (0.48 + uBeat * 0.25 + uFinaleBoost * 0.35);
+        col *= (1.0 + uFinaleBoost * 0.45 + uWishBurst * 0.75);
+        size *= (1.0 + uFinaleBoost * 0.22 + uWishBurst * 0.35);
+        alpha = appear * edgeFade * flicker * (0.48 + uBeat * 0.25 + uFinaleBoost * 0.35 + uWishBurst * 0.4);
       }
 
       // Smooth GPU Galaxy Scatter Morph (Double-tap: Tree <-> Starfield Photo Galaxy)
@@ -1245,6 +1248,7 @@
     uScatter: gl.getUniformLocation(particleProg, "uScatter"),
     uBeat: gl.getUniformLocation(particleProg, "uBeat"),
     uFinaleBoost: gl.getUniformLocation(particleProg, "uFinaleBoost"),
+    uWishBurst: gl.getUniformLocation(particleProg, "uWishBurst"),
   };
 
   let fboScene = null, fboBloomA = null, fboBloomB = null, fboBloomC = null, fboBloomD = null;
@@ -1316,6 +1320,7 @@
     beat: 0.0,
     targetFinaleBoost: 0.0,
     finaleBoost: 0.0,
+    wishBurst: 0.0,
   };
 
   const frameListeners = [];
@@ -1422,6 +1427,7 @@
     gl.uniform1f(locP.uScatter, state.scatter);
     gl.uniform1f(locP.uBeat, state.beat);
     gl.uniform1f(locP.uFinaleBoost, state.finaleBoost);
+    gl.uniform1f(locP.uWishBurst, state.wishBurst);
 
     gl.drawArrays(gl.POINTS, 0, sceneData.total);
 
@@ -1533,6 +1539,8 @@
     state.zoom += (state.targetZoom - state.zoom) * 0.1;
     state.scatter += (state.targetScatter - state.scatter) * 0.075;
     state.finaleBoost += (state.targetFinaleBoost - state.finaleBoost) * 0.055;
+    state.wishBurst *= Math.pow(0.66, dt);
+    if (state.wishBurst < 0.002) state.wishBurst = 0;
 
     updateCodeAndGreeting(state.time);
     drawFrame();
@@ -1678,6 +1686,9 @@
     },
     setFinaleBoost(val) {
       state.targetFinaleBoost = clamp(val, 0, 1);
+    },
+    triggerWishBurst() {
+      state.wishBurst = 1.0;
     },
     getRecipient() {
       return greeting.to;
