@@ -641,13 +641,13 @@
   if (btnFinaleAccept) {
     btnFinaleAccept.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (btnFinaleAccept.classList.contains("accepted")) return;
       const rect = btnFinaleAccept.getBoundingClientRect();
       btnFinaleAccept.classList.add("accepted");
       btnFinaleAccept.textContent =
         finaleConfig.acceptedLabel || "✨ 已签收 · 2027 也要一起走";
-      if (typeof app.triggerWishBurst === "function") {
-        app.triggerWishBurst();
-      }
+
+      // Immediate joyful button sparkle feedback
       window.dispatchEvent(
         new CustomEvent("noel:wish-accepted", {
           detail: {
@@ -656,6 +656,16 @@
           },
         })
       );
+
+      // Pause briefly (~950ms) so recipient savors the "✨ 已签收" glow, then return to Christmas Tree for the Grand Finale Show!
+      setTimeout(() => {
+        closeSpotlight();
+        app.setScatter(0);
+        if (typeof app.triggerWishBurst === "function") {
+          app.triggerWishBurst();
+        }
+        window.dispatchEvent(new CustomEvent("noel:grand-finale"));
+      }, 950);
     });
   }
 

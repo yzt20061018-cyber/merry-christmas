@@ -168,7 +168,58 @@
   const trailSparks = [];
   const shootingStars = [];
   const ripples = [];
+  const fireworks = [];
   let nextMeteorAt = performance.now() + 2800;
+
+  const FIREWORK_PALETTES = [
+    [
+      [255, 245, 224],
+      [255, 214, 146],
+      [255, 168, 210],
+    ],
+    [
+      [255, 246, 252],
+      [255, 142, 198],
+      [255, 196, 226],
+    ],
+    [
+      [255, 250, 236],
+      [255, 226, 162],
+      [246, 178, 218],
+    ],
+  ];
+
+  function spawnFirework(x, y) {
+    const pal = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+    const count = cw > 800 ? 64 : 44;
+    const ring = [];
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+      const tier = i % 3 === 0 ? 0.55 : 1.0;
+      const spd = (1.6 + Math.random() * 3.1) * tier * (cw > 800 ? 1.1 : 0.78);
+      const col = pal[i % pal.length];
+      ring.push({
+        x,
+        y,
+        px: x,
+        py: y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.45,
+        size: 1.4 + Math.random() * 1.9,
+        life: 1.0,
+        decay: 0.0095 + Math.random() * 0.007,
+        col,
+        star: Math.random() < 0.35,
+      });
+    }
+    fireworks.push({
+      x,
+      y,
+      flash: 1.0,
+      sparks: ring,
+    });
+    ripples.push({ x, y, r: 6, maxR: cw > 800 ? 110 : 75, life: 0.75 });
+  }
 
   const SPARK_COLORS = [
     [255, 246, 250], // snow white
@@ -277,17 +328,53 @@
     const cx = e.detail && typeof e.detail.x === "number" ? e.detail.x : cw * 0.5;
     const cy = e.detail && typeof e.detail.y === "number" ? e.detail.y : ch * 0.65;
     spawnRipple(cx, cy);
-    spawnShootingStar();
-    setTimeout(spawnShootingStar, 420);
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 36; i++) {
       spawnTrailSpark(
-        cx + (Math.random() - 0.5) * 220,
-        cy + (Math.random() - 0.5) * 90,
+        cx + (Math.random() - 0.5) * 200,
+        cy + (Math.random() - 0.5) * 70,
         (Math.random() - 0.5) * 14,
         -6 - Math.random() * 10,
         true
       );
     }
+  });
+
+  // Grand Finale Show right on the Christmas Tree (~9 seconds of fireworks, meteor shower & starlight rain!)
+  let grandFinaleEndAt = 0;
+  window.addEventListener("noel:grand-finale", () => {
+    grandFinaleEndAt = performance.now() + 9500;
+
+    // Choreographed luxury champagne-gold & sakura-pink starburst fireworks framing the tree
+    const isWide = cw > 860;
+    const shots = isWide
+      ? [
+          { t: 220, x: 0.24, y: 0.26 },
+          { t: 920, x: 0.64, y: 0.22 },
+          { t: 1850, x: 0.44, y: 0.16 },
+          { t: 2950, x: 0.20, y: 0.34 },
+          { t: 4100, x: 0.68, y: 0.30 },
+          { t: 5400, x: 0.43, y: 0.20 },
+          { t: 6850, x: 0.29, y: 0.22 },
+        ]
+      : [
+          { t: 240, x: 0.22, y: 0.26 },
+          { t: 1050, x: 0.78, y: 0.24 },
+          { t: 2100, x: 0.50, y: 0.18 },
+          { t: 3300, x: 0.26, y: 0.36 },
+          { t: 4500, x: 0.76, y: 0.34 },
+          { t: 5850, x: 0.50, y: 0.22 },
+        ];
+
+    shots.forEach((s) => {
+      setTimeout(() => {
+        spawnFirework(cw * s.x, ch * s.y);
+      }, s.t);
+    });
+
+    // Gentle 7-meteor shooting star shower across the starry sky
+    [150, 900, 1750, 2700, 3900, 5200, 6600].forEach((delay) => {
+      setTimeout(spawnShootingStar, delay);
+    });
   });
 
   function drawFourPointStar(x, y, r, rgba) {
@@ -335,9 +422,60 @@
       nextMeteorAt = now + (finaleMode ? 2400 + Math.random() * 2200 : 4600 + Math.random() * 4400);
     }
 
-    if (finaleMode && now - lastFinaleSpark > 140) {
+    if ((finaleMode || now < grandFinaleEndAt) && now - lastFinaleSpark > (now < grandFinaleEndAt ? 65 : 140)) {
       lastFinaleSpark = now;
-      spawnTrailSpark(Math.random() * cw, Math.random() * ch * 0.45, 0, 1.2, false);
+      spawnTrailSpark(Math.random() * cw, Math.random() * ch * 0.55, 0, 1.4, false);
+    }
+
+    // 2b. Luxury champagne-gold & sakura starburst fireworks
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      if (fw.flash > 0) {
+        const rg = ctx.createRadialGradient(fw.x, fw.y, 0, fw.x, fw.y, 68 * fw.flash);
+        rg.addColorStop(0, `rgba(255, 248, 232, ${(fw.flash * 0.55).toFixed(3)})`);
+        rg.addColorStop(0.45, `rgba(255, 168, 212, ${(fw.flash * 0.26).toFixed(3)})`);
+        rg.addColorStop(1, "rgba(255, 130, 190, 0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(fw.x, fw.y, 68 * fw.flash, 0, Math.PI * 2);
+        ctx.fill();
+        fw.flash = Math.max(0, fw.flash - 0.06);
+      }
+
+      let aliveCount = 0;
+      for (let j = fw.sparks.length - 1; j >= 0; j--) {
+        const sp = fw.sparks[j];
+        sp.px = sp.x;
+        sp.py = sp.y;
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.968;
+        sp.vy = sp.vy * 0.968 + 0.042; // graceful willow gravity droop
+        sp.life -= sp.decay;
+        if (sp.life <= 0) {
+          fw.sparks.splice(j, 1);
+          continue;
+        }
+        aliveCount++;
+        const [r, g, b] = sp.col;
+        const tw = 0.65 + 0.35 * Math.sin(now * 0.02 + j);
+        const a = Math.max(0, sp.life * tw * 0.92);
+
+        ctx.strokeStyle = `rgba(${r},${g},${b},${(a * 0.62).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.7, sp.size * sp.life * 0.72);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sp.px, sp.py);
+        ctx.lineTo(sp.x, sp.y);
+        ctx.stroke();
+
+        if (sp.star && sp.life > 0.25) {
+          drawFourPointStar(sp.x, sp.y, sp.size * sp.life * 0.85, `rgba(${r},${g},${b},${a.toFixed(3)})`);
+        }
+      }
+      if (aliveCount === 0 && fw.flash <= 0) {
+        fireworks.splice(i, 1);
+      }
     }
 
     for (let i = shootingStars.length - 1; i >= 0; i--) {

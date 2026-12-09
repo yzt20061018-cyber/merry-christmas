@@ -777,6 +777,13 @@
           if (shape > 0.5) {
             twinkle = 0.45 + 0.75 * pow(0.5 + 0.5 * sin(uTime * 3.4 + seed * 5.0), 2.5);
           }
+          if (uWishBurst > 0.01) {
+            float wavePos = fract(uTime * 0.48);
+            float sweep = exp(-pow((prog - wavePos) * 6.5, 2.0)) * uWishBurst;
+            col = mix(col, vec3(1.85, 1.48, 0.92), sweep * 0.78);
+            col *= (1.0 + uWishBurst * 0.35);
+            size *= (1.0 + sweep * 0.45);
+          }
           alpha = smoothstep(0.0, 0.25, appear) * twinkle;
           pos = rotY(pos, rotAngle);
         }
@@ -802,15 +809,16 @@
           float settle = easeOut(heartT);
           vec3 swirl = rotY(aNebula, (1.0 - settle) * 5.0);
           pos = mix(swirl, aTarget, settle);
-          float beat = 1.0 + 0.028 * sin(uTime * 2.6) + uBeat * 0.045;
+          float beat = 1.0 + 0.028 * sin(uTime * 2.6) + uBeat * 0.045 + uWishBurst * (0.09 + 0.06 * sin(uTime * 9.0));
           pos.xz *= beat;
           pos.y = 2.21 + (pos.y - 2.21) * beat;
           pos = rotY(pos, sin(uTime * 0.85) * 0.22 + uUserRotY);
 
           float ignFlash = exp(-pow((heartT - 0.72) * 5.0, 2.0));
-          float burstTwinkle = uWishBurst * (0.85 + 0.55 * sin(uTime * 12.0 + seed * 8.0));
+          float burstTwinkle = uWishBurst * (1.15 + 0.75 * sin(uTime * 13.0 + seed * 8.0));
+          col = mix(col, vec3(1.95, 1.55, 1.15), uWishBurst * 0.35);
           col *= (0.98 + 0.55 * ignFlash + uBeat * 0.26 + burstTwinkle);
-          size *= (1.0 + uWishBurst * 0.32);
+          size *= (1.0 + uWishBurst * 0.45);
           float tw = 0.76 + 0.24 * sin(uTime * 4.2 + seed * 6.0);
           alpha = smoothstep(0.0, 0.35, heartT) * tw;
         }
@@ -834,8 +842,9 @@
         if (alpha > 0.001) {
           pos = rotY(aTarget, -uTime * 0.08 + uRotY * 0.35);
           // Outward expanding starlight ripple wave across concentric floor rings
-          float ripple = exp(-pow(fract(prog - uTime * 0.13) - 0.5, 2.0) * 18.0) * (0.42 + uBeat * 0.45);
-          col *= (1.0 + ripple);
+          float rippleSpd = 0.13 + uWishBurst * 0.22;
+          float ripple = exp(-pow(fract(prog - uTime * rippleSpd) - 0.5, 2.0) * 18.0) * (0.42 + uBeat * 0.45 + uWishBurst * 1.1);
+          col *= (1.0 + ripple + uWishBurst * 0.35);
           alpha *= (0.80 + 0.20 * sin(uTime * 1.8 + seed * 4.0));
         }
       } else if (role < 5.5) {
@@ -1137,15 +1146,23 @@
   });
 
   let hasInteracted = false;
+  let celebrationBannerUntil = 0;
+
   function updateWhisperHint() {
     if (!whisperHint) return;
-    const ready = state.time >= 14.8 || state.targetScatter > 0.5;
+    const now = performance.now();
+    const inBanner = now < celebrationBannerUntil;
+    const ready = state.time >= 14.8 || state.targetScatter > 0.5 || inBanner;
     whisperHint.classList.toggle("visible", ready);
-    whisperHint.classList.toggle("soft", ready && hasInteracted);
-    whisperHint.textContent =
-      state.targetScatter > 0.5
-        ? "轻点照片 放大回忆 · 双击星空 返回圣诞树"
-        : "双击星空 展开回忆照片墙";
+    whisperHint.classList.toggle("soft", ready && hasInteracted && !inBanner);
+    if (inBanner) {
+      whisperHint.textContent = "✨ 已签收 · 2027 也要一起走 ✨";
+    } else {
+      whisperHint.textContent =
+        state.targetScatter > 0.5
+          ? "轻点照片 放大回忆 · 双击星空 返回圣诞树"
+          : "双击星空 展开回忆照片墙";
+    }
   }
 
   function updateCodeAndGreeting(timeSec) {
@@ -1539,7 +1556,8 @@
     state.zoom += (state.targetZoom - state.zoom) * 0.1;
     state.scatter += (state.targetScatter - state.scatter) * 0.075;
     state.finaleBoost += (state.targetFinaleBoost - state.finaleBoost) * 0.055;
-    state.wishBurst *= Math.pow(0.66, dt);
+    // Linger luxuriously (~10s) during the grand tree celebration finale
+    state.wishBurst *= Math.pow(0.84, dt);
     if (state.wishBurst < 0.002) state.wishBurst = 0;
 
     updateCodeAndGreeting(state.time);
@@ -1692,6 +1710,8 @@
     },
     triggerWishBurst() {
       state.wishBurst = 1.0;
+      celebrationBannerUntil = performance.now() + 10500;
+      updateWhisperHint();
     },
     getRecipient() {
       return greeting.to;
