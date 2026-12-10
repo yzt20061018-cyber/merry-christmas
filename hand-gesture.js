@@ -1,11 +1,13 @@
 /* ==========================================================================
-   hand-gesture.js — Balanced, Ergonomic 3-Gesture MediaPipe Controller
+   hand-gesture.js — Balanced, Ergonomic 4-Gesture MediaPipe Controller
    Sweet spot between effortless triggering and rock-solid anti-misfire:
-     - Forgiving tilt-tolerant finger scoring (3/4 open, relaxed fist, relaxed point)
-     - 4-of-5 rolling majority vote (immune to single-frame landmark flicker)
-     - Blur-tolerant one-finger left/right swipe (survives 2 dropped frames)
-     - Zero self-camera box; subtle warm-gold halo on top-right Hand Orb when
-       your hand is seen in frame.
+     - 🖐 Five fingers open: expand Photo Wall (in Tree) / open focused photo
+     - 👌→👆👍 Thumb + Index spread (pinch-to-spread OR steady L-shape aim):
+       aim the golden starlight dot at any specific Polaroid in Galaxy Photo Wall
+       and spread thumb + index to open that exact photo!
+     - ☝️ One-finger left/right swipe: switch photos or spin Galaxy Photo Wall
+     - ✊ Closed fist: close photo / gather back into Christmas Tree
+     - Zero self-camera PiP box; subtle warm-gold halo on top-right Hand Orb.
    ========================================================================== */
 
 (() => {
@@ -16,6 +18,7 @@
   const orb = document.getElementById("gesture-orb");
   const video = document.getElementById("gesture-video");
   const toastEl = document.getElementById("gesture-toast");
+  const cursorEl = document.getElementById("gesture-cursor");
 
   if (!app || !orb || !video) return;
 
@@ -26,8 +29,9 @@
   let rafId = 0;
   let lastVideoTime = -1;
   let toastTimer = null;
+  let bloomTimer = null;
 
-  // Rolling 5-frame majority vote (fast ~160ms response + flicker immune)
+  // Rolling 5-frame majority vote for OPEN / CLOSED (fast ~160ms + flicker immune)
   const VOTE_WINDOW = 5;
   const VOTE_NEEDED = 4;
   let poseHistory = [];
@@ -39,10 +43,31 @@
   let indexTrack = [];
   let missedPointFrames = 0;
 
+  // Smooth starlight aim + thumb-index spread tracker (Galaxy Photo Wall only)
+  let smoothAimX = 0.5;
+  let smoothAimY = 0.5;
+  let hasAimInit = false;
+
+  // Way A: Dynamic Pinch -> Spread (🤏 -> 👆👍)
+  let pinchSeenAt = 0;
+  let minPinchDist = 99;
+  let pinchLockUntil = 0;
+  let spreadConfirm = 0;
+
+  // Way B: Steady L-shape Thumb+Index Open hold (👆👍)
+  let spreadHoldStart = 0;
+  let spreadHoldFrames = 0;
+  let spreadHoldOriginX = 0;
+  let spreadHoldOriginY = 0;
+
   const ACTION_COOLDOWN_MS = 820;
   const SWIPE_COOLDOWN_MS = 620;
   const SWIPE_WINDOW_MS = 480;
   const SWIPE_MIN_DX = 0.105; // Comfortable wrist flick across ~11% of frame
+
+  const PINCH_SPREAD_WINDOW_MS = 850;
+  const STATIC_SPREAD_HOLD_MS = 360;
+  const STATIC_SPREAD_MAX_DRIFT = 0.075;
 
   function showToast(msg, ms = 1800) {
     if (!toastEl) return;
@@ -58,12 +83,44 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function classifyPoseBalanced(lm) {
+  function mapCamToScreen(rawVal, margin = 0.14) {
+    const span = 1 - margin * 2;
+    const mapped = (rawVal - margin) / span;
+    return Math.max(0.02, Math.min(0.98, mapped));
+  }
+
+  function hideCursor() {
+    if (cursorEl) {
+      cursorEl.classList.remove("visible", "pinching", "spreading");
+    }
+    if (wall && typeof wall.clearAim === "function") {
+      wall.clearAim();
+    }
+    hasAimInit = false;
+  }
+
+  function resetSpreadState() {
+    pinchSeenAt = 0;
+    minPinchDist = 99;
+    pinchLockUntil = 0;
+    spreadConfirm = 0;
+    spreadHoldStart = 0;
+    spreadHoldFrames = 0;
+  }
+
+  function analyzeHand(lm) {
     const wrist = lm[0];
+    const palm = Math.max(0.035, dist2D(wrist, lm[9]));
+
     const rIdx = dist2D(lm[8], wrist) / Math.max(0.02, dist2D(lm[6], wrist));
     const rMid = dist2D(lm[12], wrist) / Math.max(0.02, dist2D(lm[10], wrist));
     const rRing = dist2D(lm[16], wrist) / Math.max(0.02, dist2D(lm[14], wrist));
     const rPink = dist2D(lm[20], wrist) / Math.max(0.02, dist2D(lm[18], wrist));
+
+    const thumbIdxDist = dist2D(lm[4], lm[8]) / palm;
+    const thumbAbduct = dist2D(lm[4], lm[5]) / palm;
+    const thumbMidSep = dist2D(lm[4], lm[9]) / palm;
+    const idxToMcp = dist2D(lm[8], lm[5]) / palm;
 
     const ratios = [rIdx, rMid, rRing, rPink];
     let extCount = 0;
@@ -74,28 +131,45 @@
     }
     const avg = (rIdx + rMid + rRing + rPink) * 0.25;
 
-    // 1. ☝️ Relaxed pointing finger: index clearly higher than middle & ring
-    if (
+    // Pinch (🤏 or 👌): thumb tip & index tip brought together with index reaching forward (not a tight fist)
+    const isPinch = thumbIdxDist < 0.50 && rIdx > 1.02 && idxToMcp > 0.42;
+
+    // Thumb + Index spread open (👆👍 L-shape): index + thumb wide apart, other 3 fingers curled
+    const isThumbIndexOpen =
+      rIdx > 1.13 &&
+      rMid < 1.16 &&
+      rRing < 1.14 &&
+      rPink < 1.17 &&
+      thumbIdxDist >= 0.88 &&
+      thumbAbduct >= 0.54 &&
+      thumbMidSep >= 0.62;
+
+    let pose = "NEUTRAL";
+    if (isPinch) {
+      pose = "PINCH";
+    } else if (isThumbIndexOpen) {
+      pose = "THUMB_INDEX_OPEN";
+    } else if (
       rIdx > 1.14 &&
       rIdx - rMid > 0.13 &&
       rIdx - rRing > 0.14 &&
       rMid < 1.16 &&
       rRing < 1.14
     ) {
-      return "ONE_FINGER";
+      pose = "ONE_FINGER";
+    } else if (extCount >= 3 && strongExt >= 2) {
+      pose = "OPEN";
+    } else if (extCount === 0 || (extCount <= 1 && avg < 1.07 && rIdx < 1.10)) {
+      pose = "CLOSED";
     }
 
-    // 2. 🖐 Open hand: at least 3 of 4 fingers extended (works naturally even if pinky tilts)
-    if (extCount >= 3 && strongExt >= 2) {
-      return "OPEN";
-    }
-
-    // 3. ✊ Closed / relaxed fist: no fingers clearly open, low average extension
-    if (extCount === 0 || (extCount <= 1 && avg < 1.07 && rIdx < 1.12)) {
-      return "CLOSED";
-    }
-
-    return "NEUTRAL";
+    return {
+      pose,
+      isPinch,
+      isThumbIndexOpen,
+      thumbIdxDist,
+      extCount,
+    };
   }
 
   function majorityPose() {
@@ -110,26 +184,51 @@
     return null;
   }
 
+  function openSpecificPhoto(now) {
+    if (!wall || typeof wall.openTargeted !== "function") return false;
+    const openedIdx = wall.openTargeted();
+    if (openedIdx < 0) return false;
+
+    actionCooldownUntil = now + 920;
+    swipeCooldownUntil = now + 680;
+    latchedPose = "OPEN";
+    poseHistory = [];
+    resetSpreadState();
+
+    if (cursorEl) {
+      cursorEl.classList.remove("pinching");
+      cursorEl.classList.add("spreading");
+      clearTimeout(bloomTimer);
+      bloomTimer = setTimeout(() => {
+        cursorEl.classList.remove("visible", "spreading");
+      }, 260);
+    }
+
+    showToast(`✨ 打开第 ${openedIdx + 1} 张照片`, 1500);
+    return true;
+  }
+
   function handleIndexSwipe(lm, now) {
-    if (now < swipeCooldownUntil) return;
+    if (now < swipeCooldownUntil) return false;
     const tipX = lm[8].x;
     indexTrack.push({ x: tipX, t: now });
     while (indexTrack.length && now - indexTrack[0].t > SWIPE_WINDOW_MS) {
       indexTrack.shift();
     }
-    if (indexTrack.length < 3) return;
+    if (indexTrack.length < 3) return false;
 
     const dx = tipX - indexTrack[0].x;
-    if (Math.abs(dx) < SWIPE_MIN_DX) return;
+    if (Math.abs(dx) < SWIPE_MIN_DX) return false;
 
     // Raw front camera X is unmirrored: swiping real hand LEFT increases raw X (+dx)
     const swipedLeft = dx > 0;
     indexTrack = [];
     swipeCooldownUntil = now + SWIPE_COOLDOWN_MS;
     actionCooldownUntil = now + 480;
+    resetSpreadState();
 
     if (wall && wall.isSpotlightOpen()) {
-      if (wall.isFinaleOpen && wall.isFinaleOpen()) return;
+      if (wall.isFinaleOpen && wall.isFinaleOpen()) return true;
       if (swipedLeft) {
         wall.nextPhoto();
         showToast("☝️ 下一张", 1200);
@@ -137,12 +236,121 @@
         wall.prevPhoto();
         showToast("☝️ 上一张", 1200);
       }
+      return true;
     } else if (app.isGalaxy && app.isGalaxy()) {
       if (typeof app.nudgeOrbit === "function") {
         app.nudgeOrbit(swipedLeft ? -0.82 : 0.82);
       }
       showToast(swipedLeft ? "☝️ 切换下一张" : "☝️ 切换上一张", 1200);
+      return true;
     }
+    return false;
+  }
+
+  function handleGalaxyAimAndSpread(lm, info, now) {
+    const inGalaxy = !!(app.isGalaxy && app.isGalaxy());
+    const spotlightOpen = !!(wall && wall.isSpotlightOpen());
+
+    if (!inGalaxy || spotlightOpen) {
+      hideCursor();
+      resetSpreadState();
+      return false;
+    }
+
+    // Hide aim cursor when deliberately making a fist to gather back the tree
+    if (info.pose === "CLOSED") {
+      hideCursor();
+      resetSpreadState();
+      return false;
+    }
+
+    // Midpoint of thumb tip & index tip feels natural for both pinch-spread and L-shape aim
+    const rawMidX = (lm[4].x + lm[8].x) * 0.5;
+    const rawMidY = (lm[4].y + lm[8].y) * 0.5;
+    const targetX = mapCamToScreen(1 - rawMidX, 0.14);
+    const targetY = mapCamToScreen(rawMidY, 0.14);
+
+    if (!hasAimInit) {
+      smoothAimX = targetX;
+      smoothAimY = targetY;
+      hasAimInit = true;
+    } else {
+      smoothAimX += (targetX - smoothAimX) * 0.32;
+      smoothAimY += (targetY - smoothAimY) * 0.32;
+    }
+
+    const lockingPinch = now < pinchLockUntil || spreadHoldFrames >= 3;
+    const aimRes =
+      wall && typeof wall.aimAt === "function"
+        ? wall.aimAt(smoothAimX, smoothAimY, lockingPinch)
+        : { idx: -1, sx: smoothAimX * window.innerWidth, sy: smoothAimY * window.innerHeight };
+
+    if (cursorEl) {
+      cursorEl.style.transform = `translate3d(${aimRes.sx.toFixed(1)}px, ${aimRes.sy.toFixed(1)}px, 0)`;
+      cursorEl.classList.add("visible");
+      cursorEl.classList.toggle("pinching", info.isPinch);
+    }
+
+    if (now < actionCooldownUntil) return false;
+
+    // Way A: Dynamic Pinch -> Spread (食指拇指捏合后张开，最自然且防误触)
+    if (info.isPinch) {
+      if (!pinchSeenAt || now - pinchSeenAt > PINCH_SPREAD_WINDOW_MS) {
+        minPinchDist = info.thumbIdxDist;
+      } else {
+        minPinchDist = Math.min(minPinchDist, info.thumbIdxDist);
+      }
+      pinchSeenAt = now;
+      pinchLockUntil = now + 460;
+      spreadConfirm = 0;
+      spreadHoldStart = 0;
+      spreadHoldFrames = 0;
+      return true;
+    }
+
+    if (pinchSeenAt && now - pinchSeenAt <= PINCH_SPREAD_WINDOW_MS) {
+      const delta = info.thumbIdxDist - minPinchDist;
+      if (delta >= 0.25 && info.thumbIdxDist >= 0.72) {
+        spreadConfirm++;
+        if (spreadConfirm >= 2) {
+          return openSpecificPhoto(now);
+        }
+        return true;
+      }
+    } else if (pinchSeenAt) {
+      pinchSeenAt = 0;
+      minPinchDist = 99;
+      spreadConfirm = 0;
+    }
+
+    // Way B: Static Thumb + Index Open (食指拇指张开成 L 形，悬停对准某张照片 ~0.36s 打开)
+    if (info.isThumbIndexOpen && aimRes.idx !== -1) {
+      if (!spreadHoldStart) {
+        spreadHoldStart = now;
+        spreadHoldFrames = 1;
+        spreadHoldOriginX = smoothAimX;
+        spreadHoldOriginY = smoothAimY;
+      } else {
+        const drift = Math.hypot(smoothAimX - spreadHoldOriginX, smoothAimY - spreadHoldOriginY);
+        if (drift > STATIC_SPREAD_MAX_DRIFT) {
+          // Still moving to aim at another photo — reset steady timer cleanly
+          spreadHoldStart = now;
+          spreadHoldFrames = 1;
+          spreadHoldOriginX = smoothAimX;
+          spreadHoldOriginY = smoothAimY;
+        } else {
+          spreadHoldFrames++;
+          if (now - spreadHoldStart >= STATIC_SPREAD_HOLD_MS && spreadHoldFrames >= 4) {
+            return openSpecificPhoto(now);
+          }
+        }
+      }
+    } else {
+      spreadHoldStart = 0;
+      spreadHoldFrames = 0;
+    }
+
+    return false;
   }
 
   function handleSteadyPose(pose, now) {
@@ -162,8 +370,10 @@
         app.setScatter(1);
         showToast("🖐 展开回忆照片墙");
       } else if (!spotlightOpen && wall) {
-        if (wall.openFrontmost()) {
-          showToast("🖐 放大照片");
+        const opened = typeof wall.openTargeted === "function" ? wall.openTargeted() : -1;
+        if (opened >= 0) {
+          hideCursor();
+          showToast(`🖐 打开第 ${opened + 1} 张照片`);
         }
       }
     } else if (pose === "CLOSED") {
@@ -173,6 +383,7 @@
         wall.closeSpotlight();
         showToast("✊ 收回照片");
       } else if (inGalaxy) {
+        hideCursor();
         app.setScatter(0);
         showToast("✊ 聚拢圣诞树");
       }
@@ -190,13 +401,23 @@
           if (res && res.landmarks && res.landmarks.length > 0) {
             orb.classList.add("hand-seen");
             const lm = res.landmarks[0];
-            const pose = classifyPoseBalanced(lm);
+            const info = analyzeHand(lm);
 
-            if (pose === "ONE_FINGER") {
+            // Track Galaxy aim & thumb-index spread before generic 5-finger OPEN
+            const consumedBySpread = handleGalaxyAimAndSpread(lm, info, now);
+
+            if (consumedBySpread) {
+              poseHistory = [];
+            } else if (info.pose === "ONE_FINGER" || info.pose === "THUMB_INDEX_OPEN") {
               missedPointFrames = 0;
               poseHistory = [];
-              latchedPose = "ONE_FINGER";
+              latchedPose = info.pose;
               handleIndexSwipe(lm, now);
+            } else if (info.pose === "PINCH") {
+              indexTrack = [];
+              missedPointFrames = 0;
+              poseHistory = [];
+              latchedPose = "PINCH";
             } else {
               // Tolerate up to 2 blurry frames mid-swipe before clearing index trajectory
               if (indexTrack.length > 0 && missedPointFrames < 2) {
@@ -207,13 +428,15 @@
                 missedPointFrames = 0;
               }
 
-              poseHistory.push(pose);
+              poseHistory.push(info.pose);
               if (poseHistory.length > VOTE_WINDOW) poseHistory.shift();
               const voted = majorityPose();
               if (voted) handleSteadyPose(voted, now);
             }
           } else {
             orb.classList.remove("hand-seen");
+            hideCursor();
+            resetSpreadState();
             indexTrack = [];
             missedPointFrames = 0;
             poseHistory = [];
@@ -280,7 +503,7 @@
       starting = false;
       orb.classList.add("active");
       orb.setAttribute("aria-pressed", "true");
-      showToast("✨ 手势已就绪：🖐张开放大 · ✊合拢收回 · ☝️单指划动", 2600);
+      showToast("✨ 手势已就绪：🖐张开照片墙 · 👌食指拇指张开选图 · ✊收回 · ☝️划动", 2800);
       loop();
     } catch (_) {
       starting = false;
@@ -300,6 +523,8 @@
     video.srcObject = null;
     orb.classList.remove("active", "hand-seen");
     orb.setAttribute("aria-pressed", "false");
+    hideCursor();
+    resetSpreadState();
     indexTrack = [];
     missedPointFrames = 0;
     poseHistory = [];

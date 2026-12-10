@@ -234,11 +234,23 @@
 
   let focusedIdx = -1;
   let frontmostIdx = 0;
+  let targetedIdx = -1;
   let inGalaxyMode = false;
   let lastClosedAt = 0;
   let loadSeq = 0;
   let finaleTimer = null;
   let finaleActive = false;
+  let stageWidth = window.innerWidth;
+  let stageHeight = window.innerHeight;
+  const cardScreenPos = photos.map(() => ({
+    x: 0,
+    y: 0,
+    halfW: 58,
+    halfH: 82,
+    rz: -10,
+    alpha: 0,
+    visible: false,
+  }));
 
   const preloadedSet = new Set();
   function preloadPhotoAt(idx) {
@@ -304,10 +316,13 @@
     }
 
     const n = photos.length;
+    stageWidth = cam.width;
+    stageHeight = cam.height;
     const sc = smoothstep(0, 1, cam.scatter);
     inGalaxyMode = cam.scatter >= 0.65;
-    if (!inGalaxyMode && !photoSpotlight.hidden) {
-      closeSpotlight();
+    if (!inGalaxyMode) {
+      if (targetedIdx !== -1) clearAim();
+      if (!photoSpotlight.hidden) closeSpotlight();
     }
     const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
     const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
@@ -361,6 +376,7 @@
       if (camZ >= -0.4) {
         el.style.opacity = "0";
         el.style.pointerEvents = "none";
+        cardScreenPos[i].visible = false;
         continue;
       }
 
@@ -384,20 +400,34 @@
         ? (cam.isPortrait ? 0.56 : 0.58)
         : (cam.isPortrait ? 0.68 : 0.64);
       const modeScale = treeBaseScale + sc * galBoost;
-      const scale = Math.max(
+      const baseScale = Math.max(
         0.24,
         Math.min(1.45, invZ * cam.camDist * 0.82 * modeScale)
       );
-      const tilt =
-        (i % 2 === 0 ? 1 : -1) * (5.5 - sc * 2.5) + Math.sin(cam.time * 1.1 + i) * 1.6;
-      const cardAlpha = showAlpha * (0.28 + 0.72 * depthNorm) * (focusedIdx === i ? 0.12 : 1.0);
+      const isTarget = inGalaxyMode && i === targetedIdx;
+      const scale = isTarget ? baseScale * 1.15 : baseScale;
+      const tilt = isTarget
+        ? Math.sin(cam.time * 1.2 + i) * 1.2
+        : (i % 2 === 0 ? 1 : -1) * (5.5 - sc * 2.5) + Math.sin(cam.time * 1.1 + i) * 1.6;
+      const cardAlpha = isTarget
+        ? Math.max(0.95, showAlpha)
+        : showAlpha * (0.28 + 0.72 * depthNorm) * (focusedIdx === i ? 0.12 : 1.0);
 
       el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       el.style.opacity = cardAlpha.toFixed(3);
-      el.style.zIndex = String(Math.round(100 + rz * 30));
+      el.style.zIndex = String(Math.round(100 + rz * 30 + (isTarget ? 50 : 0)));
       const clickable = inGalaxyMode && cardAlpha > 0.35;
       el.style.pointerEvents = clickable ? "auto" : "none";
       el.style.cursor = clickable ? "pointer" : "default";
+
+      const sp = cardScreenPos[i];
+      sp.x = px;
+      sp.y = py;
+      sp.halfW = 58 * baseScale;
+      sp.halfH = 82 * baseScale;
+      sp.rz = rz;
+      sp.alpha = cardAlpha;
+      sp.visible = clickable;
     }
   });
 
@@ -445,8 +475,73 @@
     loader.src = src;
   }
 
+  function clearAim() {
+    if (targetedIdx !== -1 && photoCardEls[targetedIdx]) {
+      photoCardEls[targetedIdx].classList.remove("gesture-targeted");
+    }
+    targetedIdx = -1;
+  }
+
+  function setTargetedCard(nextIdx) {
+    if (nextIdx === targetedIdx) return;
+    if (targetedIdx !== -1 && photoCardEls[targetedIdx]) {
+      photoCardEls[targetedIdx].classList.remove("gesture-targeted");
+    }
+    targetedIdx = nextIdx;
+    if (targetedIdx !== -1 && photoCardEls[targetedIdx]) {
+      photoCardEls[targetedIdx].classList.add("gesture-targeted");
+    }
+  }
+
+  function aimAt(normX, normY, lockCurrent = false) {
+    const sx = Math.max(0, Math.min(1, normX)) * stageWidth;
+    const sy = Math.max(0, Math.min(1, normY)) * stageHeight;
+    if (!inGalaxyMode || !photoSpotlight.hidden) {
+      clearAim();
+      return { idx: -1, sx, sy };
+    }
+    if (lockCurrent && targetedIdx !== -1 && cardScreenPos[targetedIdx]?.visible) {
+      return { idx: targetedIdx, sx, sy };
+    }
+
+    let bestHit = -1;
+    let bestHitZ = -Infinity;
+    let nearest = -1;
+    let bestScore = Infinity;
+    const pad = Math.min(stageWidth, stageHeight) < 600 ? 18 : 26;
+    const maxSnap = Math.min(stageWidth, stageHeight) < 600 ? 135 : 195;
+
+    for (let i = 0; i < cardScreenPos.length; i++) {
+      const sp = cardScreenPos[i];
+      if (!sp.visible) continue;
+      const dx = sx - sp.x;
+      const dy = sy - sp.y;
+      if (Math.abs(dx) <= sp.halfW + pad && Math.abs(dy) <= sp.halfH + pad) {
+        if (sp.rz > bestHitZ) {
+          bestHitZ = sp.rz;
+          bestHit = i;
+        }
+      }
+      const dist = Math.hypot(dx, dy);
+      if (dist <= maxSnap) {
+        // Favor cards closer to the front so front-layer photos feel effortless to select
+        const depthBonus = Math.max(0, (sp.rz + 2.5) * 9);
+        const score = dist - depthBonus;
+        if (score < bestScore) {
+          bestScore = score;
+          nearest = i;
+        }
+      }
+    }
+
+    const picked = bestHit !== -1 ? bestHit : nearest;
+    setTargetedCard(picked);
+    return { idx: picked, sx, sy };
+  }
+
   function openSpotlight(idx) {
     if (!photos.length || !inGalaxyMode) return;
+    clearAim();
     stopFinaleTypewriter();
     if (finaleActive) setFinaleAtmosphere(false);
 
@@ -731,10 +826,23 @@
   });
 
   window.NoelPhotoWall = {
+    aimAt,
+    clearAim,
+    getTargetedIndex() {
+      return targetedIdx;
+    },
+    openTargeted() {
+      if (!inGalaxyMode) return -1;
+      if (performance.now() - lastClosedAt < 850) return -1;
+      const target = targetedIdx !== -1 ? targetedIdx : frontmostIdx;
+      openSpotlight(target);
+      return !photoSpotlight.hidden ? target : -1;
+    },
     openFrontmost() {
       if (!inGalaxyMode) return false;
       if (performance.now() - lastClosedAt < 900) return false;
-      openSpotlight(frontmostIdx);
+      const target = targetedIdx !== -1 ? targetedIdx : frontmostIdx;
+      openSpotlight(target);
       return !photoSpotlight.hidden;
     },
     openAt(idx) {
