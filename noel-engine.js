@@ -69,23 +69,30 @@
 
   document.title = greeting.title || "Merry Christmas";
 
+  const name = greeting.to.replace(/^to\s*[:：]\s*/i,"");
+  const lastNote=USER_CFG.postscript || ["希望你往后的日子，","比我认识你时更加快乐。"];
+  // The typewriter, letter particles and shader share this clock. Each effect
+  // begins when its statement lands. Source text is displayed, never evaluated.
   const CODE_SCRIPT = [
-    { num: 1, text: "// Christmas Eve", start: 0.15, end: 0.72 },
-    { num: 2, text: "const tree = new Pine();", start: 0.78, end: 1.32 },
-    { num: 3, text: "", start: 1.32, end: 1.35 },
-    { num: 4, text: "const light = gift.open();", start: 1.38, end: 1.98 },
-    { num: 5, text: "await light.spiral();", start: 2.08, end: 2.75 },
-    { num: 6, text: "const dust = light.scatter();", start: 3.72, end: 4.38 },
-    { num: 7, text: "await dust.gather();", start: 4.46, end: 5.05 },
-    { num: 8, text: "", start: 5.05, end: 5.08 },
-    { num: 9, text: "tree.formFrom(dust);", start: 5.38, end: 6.12 },
-    { num: 10, text: "", start: 6.12, end: 6.15 },
-    { num: 11, text: "await dust.trace(ribbon);", start: 8.65, end: 9.42 },
-    { num: 12, text: "tree.tip = heart(dust);", start: 10.95, end: 11.65 },
-    { num: 13, text: `write("${greeting.title}");`, start: 12.15, end: 12.95 },
-  ];
-
-  const T_WRITE_START = 12.45;
+    ["// Christmas Eve", .10, .93],
+    ["const light = gift.open();", 1.17, 2.42, "gift"],
+    ["await light.spiral();", 3.16, 4.12, "spiral"],
+    ["",4.13,4.14],
+    ["const dust = light.scatter();", 5.12, 6.36, "scatter"],
+    ["await dust.gather();", 7.02, 7.96, "gather"],
+    ["",7.97,7.98],
+    ["const tree = new Pine();", 8.58, 9.56, "seed"],
+    ["await tree.bloom(dust);", 9.85, 10.88, "tree"],
+    ["await dust.trace(ribbon);", 13.17, 14.36, "ribbon"],
+    ["tree.tip = heart(dust);", 15.88, 16.97, "heart"],
+    ["",16.98,16.99],
+    ["const you = "+JSON.stringify(name)+";", 18.43,19.88,"name"],
+    ["write("+JSON.stringify(greeting.title)+", you);", 20.24,21.57,"write"],
+    ["",21.58,21.59],
+    ...lastNote.map((line,i)=>["// "+line,26.25+i*1.36,27.48+i*1.36]),
+  ].map(([text,start,end,cue],i)=>({text,start,end,cue,num:i+1}));
+  const T_WRITE_START=21.57;
+  const FINISHED=Math.max(30,CODE_SCRIPT[CODE_SCRIPT.length-1].end+1);
 
   /* ------------------------------------------------------------------------
      2. Syntax Highlighter for noel.js
@@ -152,7 +159,7 @@
   }
 
   function treeEnvelopeRadius(h) {
-    return 1.72 * Math.pow(clamp(1 - h, 0, 1), 0.84) + 0.02;
+    return 1.55 * Math.pow(clamp(1 - h, 0, 1), 0.87) + 0.02;
   }
 
   /* ------------------------------------------------------------------------
@@ -164,17 +171,17 @@
 
   function buildSceneData() {
     const rand = createRNG(20261225);
-    const k = isCompactDevice ? 0.56 : 1.0;
+    const k = isCompactDevice ? 0.55 : 1.0;
 
-    const N_TREE = Math.round(56000 * k);
-    const N_SPARKLE = Math.round(2800 * k);
-    const N_RIBBON = Math.round(9800 * k);
-    const N_HEART = Math.round(2900 * k);
-    const N_GIFT = Math.round(2400 * k);
-    const N_FLOOR = Math.round(7800 * k);
-    const N_COMET = Math.round(2800 * k);
-    const N_SNOW = Math.round(2400 * k);
-    const N_EMBERS = Math.round(480 * k);
+    const N_TREE = Math.round(85800 * k);
+    const N_SPARKLE = Math.round(1840 * k);
+    const N_RIBBON = Math.round(14400 * k);
+    const N_HEART = Math.round(2020 * k);
+    const N_GIFT = Math.round(4420 * k);
+    const N_FLOOR = Math.round(5750 * k);
+    const N_COMET = Math.round(4650 * k);
+    const N_SNOW = Math.round(1670 * k);
+    const N_EMBERS = Math.round(148 * k);
 
     const total =
       N_TREE + N_SPARKLE + N_RIBBON + N_HEART + N_GIFT + N_FLOOR + N_COMET + N_SNOW + N_EMBERS;
@@ -231,180 +238,98 @@
     const Y_BOTTOM = -1.46;
     const Y_TOP = 2.00;
     const TREE_H = Y_TOP - Y_BOTTOM;
-    const mobileBoost = isCompactDevice ? 1.18 : 1.0;
+    const mobileBoost = isCompactDevice ? 1.14 : 1.0;
 
-    /* ---- A. Organic Tiered Pine Foliage ---- */
-    const NUM_TIERS = 12;
-    for (let i = 0; i < N_TREE; i++) {
-      let h = 1.0 - Math.pow(rand(), 0.54);
-      h = clamp(h, 0.0, 0.996);
-
-      const tierFloat = h * NUM_TIERS;
-      const tierIdx = Math.floor(tierFloat);
-      const tierLocal = tierFloat - tierIdx;
-      const shelfBias = Math.pow(tierLocal, 0.7);
-      const hShaped = clamp((tierIdx + shelfBias * 0.87) / NUM_TIERS, 0.0, 0.996);
-
-      const frondCount = Math.max(5, Math.round(9.5 - hShaped * 4.5));
-      const tierPhase = tierIdx * 2.3999632;
-      const theta = rand() * Math.PI * 2;
-
-      const lobe = 0.5 + 0.5 * Math.cos(theta * frondCount + tierPhase);
-      const lobeFactor = 0.70 + 0.34 * Math.pow(lobe, 1.2);
-
-      const isVolume = rand() < 0.22;
-      const u = isVolume ? Math.pow(rand(), 0.68) * 0.82 : Math.pow(rand(), 0.38);
-      const baseR = treeEnvelopeRadius(hShaped);
-      const tierFlare = 0.85 + 0.23 * (1.0 - tierLocal);
-      const r = baseR * lobeFactor * tierFlare * u;
-
-      const skirtLift = smoothstep(0.0, 0.14, hShaped);
-      const droop =
-        -0.22 *
-        Math.pow(u, 1.65) *
-        (1.0 - 0.52 * hShaped) *
-        (0.65 + 0.55 * lobe) *
-        (0.35 + 0.65 * skirtLift);
-
-      const needleSpread = (0.048 + 0.045 * (1.0 - hShaped)) * (0.35 + 0.65 * u);
-      const tx = Math.cos(theta) * r + (rand() - 0.5) * needleSpread;
-      const ty = Y_BOTTOM + hShaped * TREE_H + droop + (rand() - 0.5) * needleSpread * 0.8;
-      const tz = Math.sin(theta) * r + (rand() - 0.5) * needleSpread;
-
-      const tipLight =
-        smoothstep(0.38, 0.96, u) *
-        (0.52 + 0.48 * lobe) *
-        (0.62 + 0.38 * (1.0 - tierLocal * 0.5));
-      const pinkTint = rand();
-
-      let cr, cg, cb;
-      if (isVolume) {
-        cr = 0.62; cg = 0.34; cb = 0.48;
-      } else if (tipLight > 0.58) {
-        const frost = smoothstep(0.58, 0.96, tipLight);
-        cr = 1.05 + 0.38 * frost;
-        cg = 0.88 + 0.44 * frost;
-        cb = 0.96 + 0.40 * frost;
-      } else if (pinkTint < 0.52) {
-        const m = 0.42 + 0.68 * tipLight;
-        cr = 1.08 * m + 0.16;
-        cg = 0.58 * m + 0.09;
-        cb = 0.80 * m + 0.14;
-      } else {
-        const m = 0.40 + 0.72 * tipLight;
-        cr = 0.96 * m + 0.14;
-        cg = 0.88 * m + 0.12;
-        cb = 0.96 * m + 0.15;
+    /* The same branch geometry drives the snow, needles, lights and glass. */
+    const TAU = Math.PI * 2;
+    const tiers = 11;
+    const boughs = [];
+    let weightSum = 0;
+    for (let t=0;t<tiers;t++) {
+      const h = 1 - Math.pow(1-t/tiers,1.24);
+      const count = Math.round(16-h*9);
+      for (let j=0;j<count;j++) {
+        const len = treeEnvelopeRadius(h) * (.86+.17*rand());
+        weightSum += Math.pow(len,1.1)+.12;
+        boughs.push({
+          theta: (j + rand()*.32)*TAU/count + t*2.4,
+          y: Y_BOTTOM + h*TREE_H + (rand()-.5)*.178, h,
+          len, weightSum, bend: (rand()-.5)*.28, hue:rand(),
+          forks: Math.round(8+len*6), tilt: .7+.46*rand()
+        });
       }
-
-      const coreShade = isVolume ? 0.46 : 0.38 + 0.72 * smoothstep(0.15, 0.86, u);
-      cr *= coreShade * mobileBoost;
-      cg *= coreShade * mobileBoost;
-      cb *= coreShade * mobileBoost;
-
-      const size =
-        (isVolume ? 3.2 + rand() * 3.4 : (1.55 + rand() * 2.35) * (0.8 + 0.42 * tipLight)) *
-        mobileBoost;
-      const [nx, ny, nz] = sampleNebulaDisc();
-      const sAng = rand() * Math.PI * 2;
-
-      pushParticle(
-        tx, ty, tz,
-        nx, ny, nz,
-        cr, cg, cb,
-        size, 0, hShaped, rand() * 6.283,
-        0, Math.cos(sAng), (rand() - 0.5) * 1.4, Math.sin(sAng)
-      );
+    }
+    // The main bough droops under the weight of the snow, then curls up at its tip.
+    function frond(b,u,side,f,length) {
+      const w = (1-b.h*.68) * (.5+Math.sin(Math.PI*u)*.58);
+      const q = (.7 + .3*Math.sin(83*u+26*b.theta))*w*f;
+      const angle = b.theta+b.bend*u;
+      const r = b.len*(u+(1-u)*f*.28);
+      const s = side*q*length;
+      const y = b.y + (.49*(1-u)**1.5+.097*u**8)*(1-b.h*.55)*b.tilt
+        + (.047+.145*f)*q + .032*Math.sin(25*u+b.theta*2)*w;
+      return [r*Math.cos(angle)-s*Math.sin(angle),y,r*Math.sin(angle)+s*Math.cos(angle)];
+    }
+    let bi = 0;
+    for (let i=0; i<N_TREE; i++) {
+      while(bi+1<boughs.length && boughs[bi].weightSum < weightSum*i/N_TREE) bi++;
+      const b=boughs[bi];
+      const fork=Math.floor(rand()*b.forks), side=rand()>.5?1:-1;
+      const u=(fork+.6)/b.forks, f=rand()**.85;
+      const [x,y,z]=frond(b,u,side,f,.31);
+      const ice=rand();
+      const lit=clamp(.16+f*.48+u*.38+(rand()-.5)*.32,0,1);
+      const shade=(.31+.89*u)*(.55+.81*f)*(.79+.57*rand())*1.39;
+      const flake = ice>.49;
+      const tip=ice>.918;
+      const spread=(.075+.095*(1-f))*(1-b.h*.5);
+      const [nx,ny,nz]=sampleNebulaDisc();
+      const rim=lit*lit;
+      const c=tip ? [1.19,.96,1.06] :
+        flake ? [.46+.59*rim,.32+.47*rim,.41+.57*rim] :
+        b.hue>.34 ? [.35+.39*rim,.061+.087*rim,.18+.28*rim] :
+                     [.22+.25*rim,.128+.092*rim,.25+.14*rim];
+      pushParticle(x+(rand()-.5)*spread,y+(ice-.4)*spread*1.44,z+(rand()-.5)*spread,
+        nx,ny,nz,c[0]*shade,c[1]*shade,c[2]*shade,
+        (tip ? 2+rand()*1.9 : 1.86+rand()*3.46)*mobileBoost,0,b.h,rand()*TAU,
+        0,0,0,0);
+    }
+    // Little hanging stars. Light rays pulse on separate beats.
+    for (let i=0;i<N_SPARKLE;i++){
+      const b=boughs[Math.floor(rand()*boughs.length)];
+      const u=.54+.52*rand(), big=i<168;
+      const [x,y,z]=frond(b,u,rand()<.5?-1:1,rand(),.32);
+      const hue=rand();
+      const col=hue<.12?[1.63,.91,.36]:hue<.54?[1.47,.40,.78]:[1.42,1.21,1.35];
+      const [nx,ny,nz]=sampleNebulaDisc();
+      pushParticle(x,y,z,
+        nx,ny,nz,...col,(big ? 18+rand()*22 : 3.6+rand()**3*7),
+        0,b.h,rand()*TAU, big?3:1,0,0,0);
     }
 
-    /* ---- B. Crisp 4-Point Crystal Sparkles + Warm Champagne-Gold Fairy Lights ---- */
-    for (let i = 0; i < N_SPARKLE; i++) {
-      const h = clamp(1.0 - Math.pow(rand(), 0.62), 0.02, 0.99);
-      const tierIdx = Math.floor(h * NUM_TIERS);
-      const frondCount = Math.max(5, Math.round(9.5 - h * 4.5));
-      const tierPhase = tierIdx * 2.3999632;
-      const theta = rand() * Math.PI * 2;
-      const lobe = 0.5 + 0.5 * Math.cos(theta * frondCount + tierPhase);
-      const r =
-        treeEnvelopeRadius(h) * (0.76 + 0.32 * Math.pow(lobe, 1.2)) * (0.84 + 0.2 * rand());
-      const droop = -0.18 * (1.0 - 0.5 * h) * (0.65 + 0.5 * lobe);
-
-      const paletteRoll = rand();
-      let cr, cg, cb;
-      if (paletteRoll < 0.28) {
-        // Warm champagne-gold fairy lights nestled in frosted pink pine boughs
-        cr = 1.62;
-        cg = 1.28;
-        cb = 0.76;
-      } else if (paletteRoll < 0.64) {
-        // Rose-pink crystal glint
-        cr = 1.52;
-        cg = 0.88;
-        cb = 1.20;
-      } else {
-        // Pure frost-white diamond sparkle
-        cr = 1.48;
-        cg = 1.40;
-        cb = 1.50;
-      }
-
-      const [nx, ny, nz] = sampleNebulaDisc();
-      const sAng = rand() * Math.PI * 2;
-
-      pushParticle(
-        Math.cos(theta) * r,
-        Y_BOTTOM + h * TREE_H + droop,
-        Math.sin(theta) * r,
-        nx, ny, nz,
-        cr * mobileBoost,
-        cg * mobileBoost,
-        cb * mobileBoost,
-        (3.8 + rand() * 4.6) * mobileBoost,
-        0, h, rand() * 6.283,
-        1, Math.cos(sAng), (rand() - 0.5) * 1.4, Math.sin(sAng)
-      );
-    }
-
-    /* ---- C. Luminous Neon Rose-Pink Spiral Ribbon ---- */
-    const RIBBON_TURNS = 4.35;
-    for (let i = 0; i < N_RIBBON; i++) {
-      const p = Math.pow(rand(), 0.82);
-      const h = 0.015 + p * 0.97;
-      const angle = p * RIBBON_TURNS * Math.PI * 2 + 2.15;
-      const baseR = treeEnvelopeRadius(h) * 1.015 + 0.025;
-
-      const isWisp = rand() < 0.26;
-      const widthScale = (0.185 * (1.0 - 0.66 * p) + 0.036) * (isWisp ? 2.2 : 1.0);
-      const g1 = (rand() + rand() + rand() - 1.5) * 0.66;
-      const g2 = (rand() + rand() + rand() - 1.5) * 0.66;
-      const r = baseR + g2 * widthScale * 0.36;
-
-      const coreDist = Math.sqrt(g1 * g1 + g2 * g2);
-      const coreHot = Math.exp(-coreDist * coreDist * 3.8);
-
-      const cr = (isWisp ? 1.25 : 1.38 + 0.5 * coreHot) * mobileBoost;
-      const cg = (isWisp ? 0.42 : 0.38 + 0.96 * coreHot) * mobileBoost;
-      const cb = (isWisp ? 0.8 : 0.78 + 0.68 * coreHot) * mobileBoost;
-
-      const size =
-        (isWisp ? 1.8 + rand() * 2.5 : 2.5 + rand() * 3.3 + coreHot * 2.0) * mobileBoost;
-
-      const tx = Math.cos(angle) * r;
-      const tz = Math.sin(angle) * r;
-      pushParticle(
-        tx,
-        Y_BOTTOM + h * TREE_H + g1 * widthScale - (isWisp ? rand() * 0.05 : 0),
-        tz,
-        tx * 0.35, -0.65, tz * 0.35,
-        cr, cg, cb,
-        size, 1, p, rand() * 6.283,
-        !isWisp && rand() < 0.07 ? 1 : 0, 0, 0, 0
-      );
+    /* Pink silk. Two strands turn around each other under the moving light. */
+    for(let i=0;i<N_RIBBON;i++){
+      const p=1-Math.sqrt(1-i/N_RIBBON);
+      const a=TAU*4.16*p+.16, h=.014+p*.955;
+      const q=rand(), wisp=q<.67;
+      const width=.127*(1-.51*p);
+      const d=wisp?(rand()+rand()+rand()-1.5)*1.95: q<.74?-.26:.40;
+      const twist=Math.sin(p*44+.2);
+      const offset=d*width*twist+(rand()-.5)*.024;
+      const r=treeEnvelopeRadius(h)*1.035+.033+d*width*Math.cos(p*44+.2);
+      const y=Y_BOTTOM+h*TREE_H+.10+offset+.08*Math.sin(p*28+1);
+      const pearl=i%53===0;
+      const color=pearl?[1.6,1.24,1.41]:wisp?(rand()<.75?[1.21,.094,.39]:[1.1,.55,.84]):
+        q<.74?[.99,.36,.73]:[1.33,.34,.67];
+      const x=r*Math.cos(a),z=r*Math.sin(a);
+      pushParticle(x,y,z,x*.35,-.65,z*.35,...color,
+        pearl?16+rand()*11:wisp?1.66+rand()*3.26:2.76+rand()*1.02,
+        1,p,rand()*TAU,pearl?3:0,0,0,0);
     }
 
     /* ---- D. 3D Sparkling Particle Heart Topper + Crystal Jewel Core ---- */
     const HEART_Y = Y_TOP + 0.21;
-    const HEART_SCALE = 0.0176;
+    const HEART_SCALE = 0.0189;
     for (let i = 0; i < N_HEART; i++) {
       // Reserve last 24 points for radiant 4-point diamond jewel glint at heart center
       if (i >= N_HEART - 24) {
@@ -428,16 +353,16 @@
       const hy =
         13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
 
-      const onRim = rand() < 0.72;
-      const fill = onRim ? 0.82 + rand() * 0.2 : 0.28 + Math.sqrt(rand()) * 0.56;
+      const onRim = rand() < 0.88;
+      const fill = onRim ? 0.875 + rand() * 0.148 : 0.26 + Math.sqrt(rand()) * 0.64;
       const maxDepth = Math.sqrt(Math.max(0.02, 1.0 - fill * fill * 0.82)) * 4.4;
       const hz = (rand() - 0.5) * 2.0 * maxDepth;
 
       const rimBoost = onRim ? 1.08 : 0.45;
       const sparkle = rand() < 0.14;
       const cr = (1.34 + 0.4 * rimBoost) * (sparkle ? 1.15 : 1.0) * mobileBoost;
-      const cg = (0.38 + 0.46 * rimBoost) * (sparkle ? 1.38 : 1.0) * mobileBoost;
-      const cb = (0.78 + 0.4 * rimBoost) * (sparkle ? 1.22 : 1.0) * mobileBoost;
+      const cg = (0.116 + 0.24 * rimBoost) * (sparkle ? 1.38 : 1.0) * mobileBoost;
+      const cb = (0.50 + 0.37 * rimBoost) * (sparkle ? 1.22 : 1.0) * mobileBoost;
 
       pushParticle(
         hx * fill * HEART_SCALE,
@@ -561,15 +486,15 @@
       const tx = Math.cos(a) * rad;
       const tz = Math.sin(a) * rad;
       const fade = (1.0 - smoothstep(1.85, 3.85, rad)) * ringIntensity * mobileBoost;
-      const isPink = rand() < 0.58;
+      const isPink = rand() < 0.72;
 
       pushParticle(
         tx, FLOOR_Y + (rand() - 0.5) * 0.025, tz,
         tx * 0.2, FLOOR_Y, tz * 0.2,
-        (isPink ? 1.18 : 1.02) * fade,
-        (isPink ? 0.64 : 0.92) * fade,
-        (isPink ? 0.92 : 1.05) * fade,
-        (1.45 + rand() * 2.15) * mobileBoost,
+        (isPink ? 1.22 : 1.18) * fade,
+        (isPink ? 0.51 : 0.86) * fade,
+        (isPink ? 0.82 : 1.14) * fade,
+        (1.12 + rand() * 2.0) * mobileBoost,
         4, clamp(rad / 3.6, 0, 1), rand() * 6.283,
         0, 0, 0, 0
       );
@@ -577,7 +502,7 @@
 
     /* ---- G. Comet Orb, Lens Flare & Nebula Vortex ---- */
     const cometCoreCount = Math.round(240 * k);
-    const cometTrailEnd = Math.round(1950 * k);
+    const cometTrailEnd = Math.round(3390 * k);
     for (let i = 0; i < N_COMET; i++) {
       let subType = 1;
       if (i < cometCoreCount) subType = 0;
@@ -655,10 +580,10 @@
         lum * (tint ? 1.0 : 0.94),
         lum * (tint ? 0.84 : 0.95),
         lum * 1.02,
-        isCloseFlake ? 1.9 + rand() * 2.4 : 1.0 + rand() * 1.4,
+        isCloseFlake ? 1.75 + rand() ** 3 * 5.6 : 1.2 + rand() * 1.3,
         6, rand(), rand() * 6.283,
         isCloseFlake && rand() < 0.14 ? 1 : 0,
-        0.16 + rand() * 0.32,
+        0.075 + rand() * 0.21,
         (rand() - 0.5) * 0.35,
         0
       );
@@ -674,7 +599,7 @@
         -1.9 + rand() * 4.6,
         Math.sin(ang) * rad,
         0, 0, 0,
-        (isGold ? 1.25 : 1.20) * mobileBoost,
+        (isGold ? 1.12 : 1.08) * mobileBoost,
         (isGold ? 0.96 : 0.52) * mobileBoost,
         (isGold ? 0.56 : 0.88) * mobileBoost,
         (4.2 + rand() * 5.8) * mobileBoost,
@@ -714,10 +639,14 @@
     uniform float uBeat;
     uniform float uFinaleBoost;
     uniform float uWishBurst;
+    uniform float uUnit;
+    uniform float uSnow;
+    float square(float a){return a*a;}
 
     varying vec3 vColor;
     varying float vAlpha;
     varying float vShape;
+    varying float vScreen;
 
     float clamp01(float x) { return clamp(x, 0.0, 1.0); }
     float ss(float a, float b, float x) {
@@ -760,42 +689,56 @@
       float alpha = 0.0;
       float shape = aExtra.x;
       float rotAngle = uRotY;
+      vScreen=0.;
 
       if (role < 0.5) {
-        float formT = ss(5.45, 8.75, uTime);
-        float appear = ss(prog * 0.76, prog * 0.76 + 0.24, formT);
+        float formT = ss(10.86, 14.30, uTime);
+        float rank=prog*.78+.084*fract(seed*1.72);
+        float appear = ss(rank, rank+.18, formT);
         if (appear > 0.001) {
           float settle = easeOut(appear);
-          vec3 startP = rotY(aNebula, (1.0 - settle) * 3.8 + uTime * 0.45);
+          vec3 startP = rotY(aNebula, (1.0-settle)*3.1 + uTime*.81);
           startP.y += (1.0 - settle) * 0.28 * sin(seed + uTime * 3.0);
           pos = mix(startP, aTarget, settle);
+          pos=rotY(pos,(1.-settle)*2.1);
 
-          float waveFlash = exp(-pow((appear - 0.55) * 4.5, 2.0));
-          col = mix(col, vec3(1.55, 0.62, 1.05), waveFlash * 0.62);
+          float waveFlash = exp(-square((appear - 0.55) * 4.5));
+          col = mix(col, vec3(1.55, 0.62, 1.05), waveFlash * 0.35);
 
-          float twinkle = 0.76 + 0.24 * sin(uTime * 2.6 + seed * 3.0);
+          float twinkle = 0.86 + 0.14 * sin(uTime * 2.6 + seed * 3.0);
           if (shape > 0.5) {
             twinkle = 0.45 + 0.75 * pow(0.5 + 0.5 * sin(uTime * 3.4 + seed * 5.0), 2.5);
           }
+          if (shape>2.5 && shape<3.5){
+            twinkle=.18+2.3*pow(.5+.5*sin(uTime*2.04+seed*6.),6.);
+          }
           if (uWishBurst > 0.01) {
             float wavePos = fract(uTime * 0.48);
-            float sweep = exp(-pow((prog - wavePos) * 6.5, 2.0)) * uWishBurst;
-            col = mix(col, vec3(1.85, 1.48, 0.92), sweep * 0.78);
+            float sweep = exp(-square((prog - wavePos) * 6.5)) * uWishBurst;
+            col = mix(col, col * vec3(1.8,2.5,1.1), sweep * .67);
             col *= (1.0 + uWishBurst * 0.35);
             size *= (1.0 + sweep * 0.45);
           }
           alpha = smoothstep(0.0, 0.25, appear) * twinkle;
           pos = rotY(pos, rotAngle);
+          float depth=pos.z/(1.78-1.57*prog);
+          float occlusion=mix(.16,1.,ss(-.57,.52,depth));
+          if(shape<.5) {
+            alpha*=occlusion*(.74+.076*uBeat);
+            vScreen=.24*(1.-uScatter);
+          } else {
+            alpha*=mix(ss(-.28,.46,depth),1.,uScatter)*(.87+.25*uBeat);
+          }
         }
       } else if (role < 1.5) {
-        float ribT = ss(8.80, 11.00, uTime);
+        float ribT = ss(14.30, 17.05, uTime);
         float appear = ss(prog * 0.90, prog * 0.90 + 0.10, ribT);
         if (appear > 0.001) {
-          float headBoost = exp(-pow((ribT - prog) * 14.0, 2.0)) * (1.0 - ss(10.85, 11.35, uTime));
+          float headBoost = exp(-square((ribT - prog) * 14.0)) * (1.0 - ss(16.86, 17.34, uTime));
           pos = aTarget + vec3(0.0, (1.0 - appear) * 0.08, 0.0);
           pos = rotY(pos, rotAngle);
 
-          float frontShade = mix(0.32, 1.12, smoothstep(-0.90, 0.55, pos.z));
+          float frontShade = mix(0.24,1.18,ss(-.54,.34,pos.z/(1.68-1.43*prog)));
           // Flowing liquid-starlight shimmer ascending smoothly along the ribbon
           float flowWave = 0.86 + 0.28 * pow(0.5 + 0.5 * sin(prog * 22.0 - uTime * 2.8), 3.0);
           float pulse = (0.92 + 0.08 * sin(uTime * 2.2 - prog * 12.0 + seed)) * flowWave;
@@ -804,17 +747,18 @@
           alpha = appear * frontShade;
         }
       } else if (role < 2.5) {
-        float heartT = ss(11.00, 12.25, uTime);
+        float heartT = ss(16.96, 18.25, uTime);
         if (heartT > 0.001) {
           float settle = easeOut(heartT);
           vec3 swirl = rotY(aNebula, (1.0 - settle) * 5.0);
           pos = mix(swirl, aTarget, settle);
           float beat = 1.0 + 0.028 * sin(uTime * 2.6) + uBeat * 0.045 + uWishBurst * (0.09 + 0.06 * sin(uTime * 9.0));
+          beat+=.028*pow(.5+.5*sin(5.28*uTime),7.);
           pos.xz *= beat;
           pos.y = 2.21 + (pos.y - 2.21) * beat;
-          pos = rotY(pos, sin(uTime * 0.85) * 0.22 + uUserRotY);
+          pos = rotY(pos, sin(uTime * 0.85) * 0.19 + sin(uUserRotY)*.36);
 
-          float ignFlash = exp(-pow((heartT - 0.72) * 5.0, 2.0));
+          float ignFlash = exp(-square((heartT - 0.72) * 5.0));
           float burstTwinkle = uWishBurst * (1.15 + 0.75 * sin(uTime * 13.0 + seed * 8.0));
           col = mix(col, vec3(1.95, 1.55, 1.15), uWishBurst * 0.35);
           col *= (0.98 + 0.55 * ignFlash + uBeat * 0.26 + burstTwinkle);
@@ -824,46 +768,46 @@
         }
       } else if (role < 3.5) {
         // Hero box appears at t=0; companion mini gifts materialize gracefully as the tree finishes
-        float intro = prog < 0.3 ? ss(0.0, 0.75, uTime) : ss(7.2, 8.8, uTime);
-        float lidOpen = ss(1.50, 1.95, uTime) * (1.0 - ss(3.30, 4.40, uTime));
+        float intro = prog < 0.3 ? ss(3.20, 3.73, uTime) : ss(13.22, 14.67, uTime);
+        float lidOpen = ss(3.81, 4.22, uTime) * (1.0 - ss(5.70, 6.80, uTime));
         if (aExtra.w > 0.5) {
           pos.y += lidOpen * 0.14;
           pos.x += lidOpen * 0.03;
         }
-        float openGlow = exp(-pow((uTime - 1.95) * 1.6, 2.0));
+        float openGlow = exp(-square((uTime - 4.21) * 1.6));
         col += vec3(0.45, 0.20, 0.35) * openGlow * (prog < 0.3 ? 1.0 : 0.25);
-        pos = rotY(pos, uUserRotY);
-        alpha = intro * 0.98;
+        pos = rotY(pos, sin(uUserRotY)*.24);
+        alpha = intro * .90;
       } else if (role < 4.5) {
-        float initHalo = ss(0.0, 1.2, uTime) * (1.0 - ss(0.18, 0.45, prog)) * 0.42;
-        float bloomT = ss(5.30, 8.90, uTime);
+        float initHalo = ss(2.73, 4.2, uTime) * (1.0 - ss(0.18, 0.45, prog)) * 0.42;
+        float bloomT = ss(9.50, 14.9, uTime);
         float ringAppear = ss(prog * 0.72, prog * 0.72 + 0.28, bloomT);
         alpha = max(initHalo, ringAppear * 0.95);
         if (alpha > 0.001) {
           pos = rotY(aTarget, -uTime * 0.08 + uRotY * 0.35);
           // Outward expanding starlight ripple wave across concentric floor rings
           float rippleSpd = 0.13 + uWishBurst * 0.22;
-          float ripple = exp(-pow(fract(prog - uTime * rippleSpd) - 0.5, 2.0) * 18.0) * (0.42 + uBeat * 0.45 + uWishBurst * 1.1);
+          float ripple = exp(-square(fract(prog - uTime * rippleSpd) - 0.5) * 18.0) * (0.42 + uBeat * 0.45 + uWishBurst * 1.1);
           col *= (1.0 + ripple + uWishBurst * 0.35);
           alpha *= (0.80 + 0.20 * sin(uTime * 1.8 + seed * 4.0));
         }
       } else if (role < 5.5) {
         float subType = aExtra.w;
-        float spT = (uTime - 2.05) / (3.72 - 2.05);
-        float scT = (uTime - 3.72) / (4.48 - 3.72);
-        float gaT = (uTime - 4.48) / (5.45 - 4.48);
-        float absorb = 1.0 - ss(5.55, 7.65, uTime);
+        float spT = (uTime - 4.15) / 2.23;
+        float scT = (uTime - 6.38) / 1.59;
+        float gaT = (uTime - 7.97) / 2.87;
+        float absorb = 1.0 - ss(11.13, 13.7, uTime);
 
-        if (uTime >= 1.55 && absorb > 0.001) {
+        if (uTime >= 3.94 && absorb > 0.001) {
           if (subType < 0.5) {
-            float born = ss(1.55, 2.05, uTime);
-            float alive = 1.0 - ss(3.65, 4.15, uTime);
-            vec3 head = mix(vec3(0.0, -1.48, 0.0), cometPos(clamp01(spT)), ss(2.00, 2.15, uTime));
+            float born = ss(3.94, 4.15, uTime);
+            float alive = 1.0 - ss(6.32, 6.72, uTime);
+            vec3 head = mix(vec3(0.0, -1.48, 0.0), cometPos(clamp01(spT)), ss(4.11, 4.19, uTime));
             head = rotY(head, rotAngle * 0.4);
-            pos = head + vec3(aExtra.y, aExtra.z, 0.0) * (0.25 + 0.85 * ss(2.05, 2.55, uTime));
+            pos = head + vec3(aExtra.y, aExtra.z, 0.0) * (0.25 + 0.85 * ss(4.15, 4.65, uTime));
             alpha = born * alive;
           } else if (subType < 1.5) {
-            if (uTime < 3.72) {
+            if (uTime < 6.38) {
               float trailAge = spT - prog;
               if (trailAge >= 0.0 && trailAge < 0.52) {
                 vec3 cp = cometPos(prog);
@@ -874,24 +818,26 @@
               }
             } else {
               vec3 burst = mix(cometPos(prog), aTarget, easeOut(clamp01(scT)));
-              vec3 disc = rotY(aNebula, uTime * 1.15);
-              pos = mix(burst, disc, easeOut(clamp01(gaT)));
+              vec3 disc = rotY(aNebula, uTime * 1.15 + gaT*1.55);
+              pos = mix(burst, disc, ss(0.,1.,gaT));
+              pos=rotY(pos,ss(0.,1.,gaT)*3.32);
               pos = rotY(pos, rotAngle * 0.5);
               alpha = absorb * (0.75 + 0.25 * sin(uTime * 5.0 + seed));
             }
           } else {
-            float appear = ss(3.72, 4.35, uTime);
+            float appear = ss(6.38, 7.64, uTime);
             vec3 burst = aTarget * 1.15;
             vec3 disc = rotY(aNebula, uTime * 1.35 + seed * 0.2);
-            pos = mix(burst, disc, easeOut(clamp01(gaT)));
+            pos = mix(burst, disc, ss(0.,1.,gaT));
+              pos=rotY(pos,ss(0.,1.,gaT)*3.32);
             pos = rotY(pos, rotAngle * 0.5);
             alpha = appear * absorb * 0.88;
           }
         }
       } else if (role < 6.5) {
-        float speed = aExtra.y * (1.0 + uFinaleBoost * 0.45 + uWishBurst * 1.65);
+        float speed = aExtra.y;
         float sway = aExtra.z * (1.0 + uFinaleBoost * 0.35 + uWishBurst * 0.65);
-        float yWrap = mod(aTarget.y - uTime * speed + 4.75, 9.5) - 4.75;
+        float yWrap = mod(aTarget.y - uSnow * speed + 4.75, 9.5) - 4.75;
         float xSway = aTarget.x + sin(uTime * 0.55 + seed) * sway;
         pos = vec3(xSway, yWrap, aTarget.z);
         col *= (1.0 + uFinaleBoost * 0.55 + uWishBurst * 0.85);
@@ -899,11 +845,11 @@
         alpha = (0.55 + 0.45 * sin(uTime * 1.9 + seed * 3.0)) * (1.0 + uFinaleBoost * 0.35 + uWishBurst * 0.45);
       } else {
         // Role 7: Dreamy rising warm bokeh wish embers spiraling gently around the tree
-        float appear = ss(6.2, 9.8, uTime);
+        float appear = ss(10.32, 14.90, uTime);
         float rise = aExtra.y * (1.0 + uFinaleBoost * 0.4 + uWishBurst * 1.2);
         float rad = aExtra.z * (1.0 + uScatter * 0.65);
         float ang = aExtra.w + uTime * 0.16 + sin(uTime * 0.5 + seed) * 0.25;
-        float cycle = fract(prog + uTime * rise * 0.16);
+        float cycle = fract(prog + uSnow * aExtra.y * 0.16);
         float y = -1.9 + cycle * 4.7;
         pos = vec3(cos(ang) * rad, y, sin(ang) * rad);
         pos = rotY(pos, uUserRotY * 0.85);
@@ -937,6 +883,13 @@
         }
       }
 
+      if(role<5.5 && uScatter>0.0){
+        float g=smoothstep(0.,1.,uScatter);
+        if(shape>2.5) shape=1.;
+        alpha*=1.-g*.49;
+        size*=1.-g*.36;
+        col=mix(col,vec3(.84,.48,.76)*length(col),g*.8);
+      }
       vec3 camP = pos;
       bool isTreeSpace = (role < 5.5 || role > 6.5);
       if (isTreeSpace) {
@@ -956,6 +909,16 @@
 
       float perspScale = (5.4 * invZ) * uDpr * (uCamDist / 6.25) * 0.92;
       float finalSize = size * perspScale;
+      if(role<4.5) {
+        float sceneScale=uUnit * 6.0 * invZ;
+        finalSize=size*uDpr*mix(sceneScale,perspScale/uDpr,uScatter);
+        if (finalSize<1.0) alpha*=max(.23,finalSize);
+      }
+      if(role>5.5 && role<6.5) alpha*=.62*ss(0.,4.5,uTime);
+      if(role>6.5) alpha*=.69;
+      if(-camP.z<.52 || alpha < .002) {
+        gl_Position=vec4(2.,2.,2.,1.); alpha=0.;
+      }
       gl_PointSize = alpha <= 0.002 ? 0.0 : clamp(finalSize, 1.0, 42.0 * uDpr);
 
       vColor = col;
@@ -969,6 +932,7 @@
     varying vec3 vColor;
     varying float vAlpha;
     varying float vShape;
+    varying float vScreen;
 
     void main() {
       if (vAlpha <= 0.002) discard;
@@ -978,10 +942,14 @@
       if (d2 > 1.0) discard;
 
       float mask;
-      if (vShape > 1.5) {
+      if(vShape>2.5) {
+        vec2 q=abs(p);
+        float rays=exp(-q.x*42.-q.y*2.2)+exp(-q.y*44.-q.x*2.7);
+        mask=(exp(-d2*125.)*1.55+exp(-d2*13.)*.15+rays*1.17)*(1.-d2);
+      } else if (vShape > 1.5) {
         // Silky soft depth-of-field bokeh orb (for rising wish embers)
         float soft = exp(-d2 * 2.4) * 0.68 + exp(-d2 * 7.5) * 0.32;
-        mask = soft * smoothstep(1.0, 0.2, d2);
+        mask = soft * (1.-smoothstep(0.2,1.,d2));
       } else if (vShape > 0.5) {
         float ax = abs(p.x);
         float ay = abs(p.y);
@@ -989,15 +957,15 @@
           exp(-ay * 10.5) * exp(-ax * 2.3) +
           exp(-ax * 10.5) * exp(-ay * 2.3);
         float core = exp(-d2 * 14.0);
-        mask = clamp(core * 1.15 + crossRay * 0.68, 0.0, 1.0) * smoothstep(1.0, 0.55, d2);
+        mask = clamp(core * 1.15 + crossRay * 0.68, 0.0, 1.0) * (1.-smoothstep(0.55,1.,d2));
       } else {
         float core = exp(-d2 * 10.5) * 0.88;
         float halo = exp(-d2 * 3.0) * 0.24;
-        mask = (core + halo) * smoothstep(1.0, 0.45, d2);
+        mask = (core + halo) * (1.-smoothstep(0.45,1.,d2));
       }
 
       float a = mask * vAlpha;
-      gl_FragColor = vec4(vColor * a, a);
+      gl_FragColor = vec4(vColor * a, a*vScreen);
     }
   `;
 
@@ -1043,23 +1011,27 @@
     uniform sampler2D uScene;
     uniform sampler2D uBloomTight;
     uniform sampler2D uBloomWide;
+    uniform vec4 uStage;
+    uniform vec4 uCrown;
+    uniform vec2 uFloor;
     varying vec2 vUv;
-
-    void main() {
-      vec3 base = texture2D(uScene, vUv).rgb;
-      vec3 tight = texture2D(uBloomTight, vUv).rgb;
-      vec3 wide = texture2D(uBloomWide, vUv).rgb;
-
-      vec3 hdr = base * 1.03 + tight * 0.65 + wide * 0.56;
-      // Whisper-subtle midnight rose-plum atmospheric mist at base horizon (outer sky stays jet black)
-      vec2 mistP = (vUv - vec2(0.45, 0.18)) * vec2(1.15, 2.35);
-      float mist = exp(-dot(mistP, mistP) * 3.8);
-      hdr += vec3(0.065, 0.018, 0.044) * mist;
-
-      vec3 mapped = 1.0 - exp(-hdr * 1.18);
-      mapped = pow(mapped, vec3(0.95));
-
-      gl_FragColor = vec4(mapped, 1.0);
+    void main(){
+      vec3 base=texture2D(uScene,vUv).rgb;
+      vec3 soft=texture2D(uBloomTight,vUv).rgb;
+      vec3 glow=texture2D(uBloomWide,vUv).rgb;
+      float aspect=uStage.x, time=uStage.y, scatter=uStage.z, beat=uStage.w;
+      vec2 pos=(vUv-uCrown.xy)*vec2(aspect,1.);
+      vec2 k=pos/uCrown.w;
+      float d=length(k);
+      float a=atan(k.y,k.x+.000001);
+      float shimmer=uCrown.z*(.89+.09*sin(time*2.78)+beat*.18);
+      float diffraction=exp(-abs(k.y)*130.-abs(k.x)*1.72)+exp(-abs(k.x)*110.-abs(k.y)*4.1);
+      float glint=pow(abs(cos(4.*a)),38.)*exp(-d*5.)*.93+1.4*exp(-d*17.);
+      vec3 star=(vec3(1.,.61,.72)*(.47*diffraction+glint)+vec3(.29,.022,.096)*exp(-d*1.3))*shimmer;
+      vec2 g=vec2(pos.x*.29,vUv.y-uFloor.x)/uCrown.w;
+      vec3 haze=vec3(.062,.009,.033)*exp(-dot(g,g)*.51)*uFloor.y;
+      vec3 hdr=base*1.18+soft*.59+glow*.68+(haze+star)*(1.-scatter);
+      gl_FragColor=vec4(1.-exp(-hdr*1.29),1.);
     }
   `;
 
@@ -1118,9 +1090,11 @@
   const greetingToEl = document.getElementById("greeting-to");
   const greetingPoemEl = document.getElementById("greeting-poem");
   const giftHotspot = document.getElementById("gift-hotspot");
+  const starButton=document.getElementById("star-button");
   const whisperHint = document.getElementById("whisper-hint");
 
   greetingTitleEl.textContent = greeting.title;
+  greetingTitleEl.classList.toggle("long",greeting.title.length>17);
   greetingToEl.textContent = greeting.to;
   greetingPoemEl.innerHTML = "";
   const poemLineEls = greeting.poem.map((line) => {
@@ -1135,6 +1109,9 @@
   const codeRowEls = CODE_SCRIPT.map((item) => {
     const li = document.createElement("li");
     li.className = "code-row";
+    if(item.cue)li.dataset.cue=item.cue;
+    if(item.num>14)li.classList.add("ps");
+    if(!item.text)li.classList.add("blank");
     li.innerHTML = `<span class="line-num">${item.num}</span><span class="line-content"></span>`;
     codeLinesEl.appendChild(li);
     return {
@@ -1145,30 +1122,46 @@
     };
   });
 
-  let hasInteracted = false;
   let celebrationBannerUntil = 0;
+  let shownRow=-1;
+  const editor=codeLinesEl.parentElement;
+  function followCursor(index) {
+    if(shownRow===index)return;
+    shownRow=index;
+    if(innerWidth>=1.08*innerHeight) {
+      editor.style.height="";
+      codeLinesEl.style.removeProperty("--offset");
+      return;
+    }
+    const used=codeRowEls.slice(0,index+1).filter(row=>!row.li.classList.contains("blank"));
+    const first=used[Math.max(0,used.length-8)]?.li;
+    if(!first)return;
+    const offset=first.offsetTop-codeRowEls[0].li.offsetTop;
+    codeLinesEl.style.setProperty("--offset",-offset+"px");
+    const active=codeRowEls[index].li;
+    const fromTop=editor.getBoundingClientRect().top;
+    editor.style.height=Math.max(36,Math.min(innerHeight*.244-fromTop,active.offsetTop-first.offsetTop+active.offsetHeight+4))+"px";
+  }
+  window.addEventListener("resize",()=>{
+    const index=shownRow;
+    shownRow=-1;
+    followCursor(Math.max(0,index));
+  });
+
 
   function updateWhisperHint() {
     if (!whisperHint) return;
     const now = performance.now();
     const inBanner = now < celebrationBannerUntil;
-    const ready = state.time >= 14.8 || state.targetScatter > 0.5 || inBanner;
-    whisperHint.classList.toggle("visible", ready);
-    whisperHint.classList.toggle("soft", ready && hasInteracted && !inBanner);
-    if (inBanner) {
-      whisperHint.textContent = "✨ 已签收 · 2027 也要一起走 ✨";
-    } else {
-      whisperHint.textContent =
-        state.targetScatter > 0.5
-          ? "轻点照片 放大回忆 · 双击星空 返回圣诞树"
-          : "双击星空 展开回忆照片墙";
-    }
+    whisperHint.classList.toggle("visible", inBanner);
+    const text = inBanner ? (USER_CFG.finale?.acceptedLabel || "圣诞快乐") : "";
+    if (whisperHint.textContent!==text) whisperHint.textContent=text;
   }
 
   function updateCodeAndGreeting(timeSec) {
     let activeIdx = 0;
     for (let i = 0; i < CODE_SCRIPT.length; i++) {
-      if (timeSec >= CODE_SCRIPT[i].start) activeIdx = i;
+      if (CODE_SCRIPT[i].text && timeSec >= CODE_SCRIPT[i].start) activeIdx = i;
     }
 
     for (let i = 0; i < CODE_SCRIPT.length; i++) {
@@ -1177,6 +1170,11 @@
       const visible = timeSec >= spec.start;
       row.li.classList.toggle("visible", visible);
       const isActive = visible && i === activeIdx;
+      const cue=spec.cue;
+      if (cue && timeSec>=spec.end && timeSec<spec.end+1.04) {
+        const elapsed=(timeSec-spec.end)/1.04;
+        row.content.style.opacity=(1-.72*Math.sin(Math.PI*Math.pow(elapsed,.51))**2).toFixed(2);
+      } else if(row.content.style.opacity)row.content.style.removeProperty("opacity");
       row.li.classList.toggle("active", isActive);
 
       if (!visible) {
@@ -1200,14 +1198,22 @@
       }
     }
 
-    greetingTitleEl.classList.toggle("revealed", timeSec >= T_WRITE_START);
-    greetingToEl.classList.toggle("revealed", timeSec >= T_WRITE_START + 0.65);
+    followCursor(activeIdx);
+    greetingTitleEl.classList.toggle("revealed",timeSec>=T_WRITE_START);
+    greetingTitleEl.style.setProperty("--ink", (smoothstep(T_WRITE_START,T_WRITE_START+1.72,timeSec)*119-9)+"%");
+    greetingPanelEl.classList.toggle("written",timeSec>T_WRITE_START+1.72);
+    stage.classList.toggle("crowned",timeSec>18.15);
+    stage.classList.toggle("writing",timeSec>.01 && timeSec<18.2);
+    stage.classList.toggle("invitation",timeSec>29.2 && timeSec<35.5);
+    stage.classList.toggle("replayable",timeSec>=18.25);
+    greetingToEl.classList.toggle("revealed", timeSec >= T_WRITE_START + 1.16);
     for (let i = 0; i < poemLineEls.length; i++) {
       poemLineEls[i].classList.toggle(
         "revealed",
-        timeSec >= T_WRITE_START + 1.15 + i * 0.42
+        timeSec >= T_WRITE_START + 1.85 + i * 0.58
       );
     }
+    stage.classList.toggle("formed",timeSec>=FINISHED);
     updateWhisperHint();
   }
 
@@ -1216,14 +1222,13 @@
      ------------------------------------------------------------------------ */
   const gl = canvas.getContext("webgl", {
     alpha: false,
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
   });
 
   if (!gl) {
-    document.body.innerHTML =
-      '<div style="color:#fff;padding:40px;text-align:center;font-family:sans-serif">当前浏览器暂不支持 WebGL 3D 渲染</div>';
-    return;
+    updateCodeAndGreeting(FINISHED);
+    return window.snowPostcard(greeting);
   }
 
   const particleProg = createProgram(gl, PARTICLE_VS, PARTICLE_FS);
@@ -1231,7 +1236,14 @@
   const blurProg = createProgram(gl, QUAD_VS, BLUR_FS);
   const compositeProg = createProgram(gl, QUAD_VS, COMPOSITE_FS);
 
+  if(!particleProg || !compositeProg || !blurProg || !brightProg) {
+    updateCodeAndGreeting(FINISHED);
+    return window.snowPostcard(greeting);
+  }
   const sceneData = buildSceneData();
+  const compositing={};
+  for (const key of ['uCrown','uStage','uFloor','uScene','uBloomTight','uBloomWide'])
+    compositing[key]=gl.getUniformLocation(compositeProg,key);
 
   function makeBuffer(data) {
     const buf = gl.createBuffer();
@@ -1245,6 +1257,7 @@
   const bufColor = makeBuffer(sceneData.aColor);
   const bufMeta = makeBuffer(sceneData.aMeta);
   const bufExtra = makeBuffer(sceneData.aExtra);
+  for (const key of ['aTarget','aNebula','aColor','aMeta','aExtra'])delete sceneData[key];
   const quadBuf = makeBuffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
 
   const locP = {
@@ -1265,6 +1278,8 @@
     uScatter: gl.getUniformLocation(particleProg, "uScatter"),
     uBeat: gl.getUniformLocation(particleProg, "uBeat"),
     uFinaleBoost: gl.getUniformLocation(particleProg, "uFinaleBoost"),
+    uUnit: gl.getUniformLocation(particleProg, "uUnit"),
+    uSnow: gl.getUniformLocation(particleProg, "uSnow"),
     uWishBurst: gl.getUniformLocation(particleProg, "uWishBurst"),
   };
 
@@ -1273,7 +1288,12 @@
   let renderW = 1, renderH = 1, dpr = 1;
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(Math.max(1.25,window.devicePixelRatio || 1), 2.5,
+      Math.sqrt(3600000/Math.max(1,innerWidth*innerHeight)));
+    for(const old of [fboScene,fboBloomA,fboBloomB,fboBloomC,fboBloomD]) if(old) {
+      gl.deleteTexture(old.tex);
+      gl.deleteFramebuffer(old.fbo);
+    }
     renderW = Math.max(2, Math.floor(window.innerWidth * dpr));
     renderH = Math.max(2, Math.floor(window.innerHeight * dpr));
     canvas.width = renderW;
@@ -1292,7 +1312,11 @@
     useBloom = !!(fboScene && fboBloomA && fboBloomB && fboBloomC && fboBloomD);
   }
 
-  window.addEventListener("resize", resize);
+  let sizing;
+  window.addEventListener("resize", () => {
+    clearTimeout(sizing);
+    if(!gl.isContextLost())sizing=setTimeout(resize,115);
+  });
   resize();
 
   function bindParticleAttribs() {
@@ -1328,8 +1352,8 @@
     rotY: 0,
     targetUserRotY: 0,
     userRotY: 0,
-    targetPitch: 0.09,
-    pitch: 0.09,
+    targetPitch: -.128,
+    pitch: -.128,
     targetZoom: 1.0,
     zoom: 1.0,
     targetScatter: 0.0,
@@ -1338,17 +1362,21 @@
     targetFinaleBoost: 0.0,
     finaleBoost: 0.0,
     wishBurst: 0.0,
+    snow: 0,
   };
 
   const frameListeners = [];
 
   function setScatterTarget(val, immediate = false) {
     state.targetScatter = clamp(val, 0, 1);
+    state.targetZoom=1;
+    state.targetPitch=-.128;
     if (immediate) state.scatter = state.targetScatter;
-    if (state.targetScatter > 0.5 && state.time < 14.4) {
-      state.time = 15.0;
+    if (state.targetScatter > 0.5 && state.time < FINISHED) {
+      state.time = FINISHED;
       greetingPanelEl.classList.add("instant-reveal");
     }
+    if (state.time>=FINISHED) updateCodeAndGreeting(state.time);
     if (state.targetScatter < 0.5 && window.NoelPhotoWall && window.NoelPhotoWall.closeSpotlight) {
       window.NoelPhotoWall.closeSpotlight();
     }
@@ -1357,29 +1385,26 @@
   }
 
   function replay() {
+    window.dispatchEvent(new Event("noel:replay"));
     greetingPanelEl.classList.remove("instant-reveal");
+    codeLinesEl.style.transition="none";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>codeLinesEl.style.removeProperty("transition")));
     state.time = 0;
+    state.wishBurst=state.rotY=state.snow=state.targetUserRotY=state.userRotY=celebrationBannerUntil=0;
+    state.targetZoom=1;
+    state.targetPitch=-.128;
     state.paused = false;
     setScatterTarget(0, true);
     updateCodeAndGreeting(0);
   }
 
   function computeCameraParams(aspect) {
-    const isPortrait = aspect < 1.0;
-    // Ensure entire spruce skirt & orbiting Polaroids fit unclipped on narrow phone screens
-    const baseDistTree = isPortrait ? Math.max(7.2, 4.35 / Math.max(0.42, aspect)) : 6.25;
-    const baseDistGalaxy = isPortrait ? Math.max(6.8, 3.85 / Math.max(0.42, aspect)) : 6.25;
-    const baseDist = baseDistTree + (baseDistGalaxy - baseDistTree) * state.scatter;
-
-    // On portrait phones, gently elevate tree above the bottom greeting block with breathing room below noel.js
-    const camYTree = isPortrait ? -0.34 : 0.14;
-    const camYGalaxy = 0.0;
-    const camY = camYTree + (camYGalaxy - camYTree) * state.scatter;
-
-    // On desktop widescreen, offset slightly left so noel.js & greeting frame symmetrically
-    const baseOffsetX = aspect >= 1.15 ? -0.11 : 0.0;
-    const offsetX = baseOffsetX * (1.0 - state.scatter * 0.92);
-
+    const isPortrait=aspect<1.08;
+    const D=isPortrait ? Math.max(9.94,4.37/aspect) : Math.max(5.77,8.58/aspect);
+    const baseDist=D+(6.9-D)*state.scatter;
+    const cy=isPortrait ? .025 : -.036;
+    const camY=cy*(1-state.scatter);
+    const offsetX=(isPortrait?0:-.034)*(1-state.scatter);
     return {
       camDist: baseDist / state.zoom,
       camY,
@@ -1390,12 +1415,12 @@
 
   function updateGiftHotspot(cam) {
     if (!giftHotspot) return;
-    const canReplay = state.time >= 14.5 && state.scatter < 0.15;
+    const canReplay = state.time >= 19.3 && state.scatter < 0.15 && state.targetScatter<.1;
     giftHotspot.classList.toggle("active", canReplay);
     if (!canReplay) return;
 
     // Project base gift center (0, -1.76, 0.46) to screen coordinates
-    const cosY = Math.cos(state.userRotY), sinY = Math.sin(state.userRotY);
+    const cosY = Math.cos(.24*Math.sin(state.userRotY)), sinY = Math.sin(.24*Math.sin(state.userRotY));
     const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
     const gx = -0.46 * sinY;
     const gz0 = 0.46 * cosY;
@@ -1412,7 +1437,13 @@
   }
 
   function drawFrame() {
-    const aspect = renderW / renderH;
+    const aspect = innerWidth / Math.max(innerHeight,1);
+    if (gl.isContextLost()) {
+      const still={width:innerWidth,height:innerHeight,aspect,rotY:state.rotY,userRotY:state.userRotY,
+        time:state.time,scatter:state.scatter,zoom:1,pitch:-.128,...computeCameraParams(aspect)};
+      for(const cb of frameListeners)cb(still);
+      return;
+    }
     const { camDist, camY, offsetX, isPortrait } = computeCameraParams(aspect);
 
     if (useBloom) {
@@ -1423,15 +1454,17 @@
       gl.viewport(0, 0, renderW, renderH);
     }
 
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.useProgram(particleProg);
     bindParticleAttribs();
 
+    gl.uniform1f(locP.uSnow,state.snow);
+    gl.uniform1f(locP.uUnit, Math.max(.48,Math.min(2.24,innerHeight/900))*(isCompactDevice?1.18:1.0));
     gl.uniform1f(locP.uTime, state.time);
     gl.uniform1f(locP.uDpr, dpr);
     gl.uniform1f(locP.uAspect, aspect);
@@ -1465,6 +1498,7 @@
     };
 
     updateGiftHotspot(camSnap);
+    window.drawSourceDust?.(camSnap,CODE_SCRIPT);
     for (const cb of frameListeners) cb(camSnap);
 
     if (!useBloom) return;
@@ -1528,40 +1562,74 @@
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fboScene.tex);
-    gl.uniform1i(gl.getUniformLocation(compositeProg, "uScene"), 0);
+    gl.uniform1i(compositing.uScene, 0);
 
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
-    gl.uniform1i(gl.getUniformLocation(compositeProg, "uBloomTight"), 1);
+    gl.uniform1i(compositing.uBloomTight, 1);
 
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, fboBloomD.tex);
-    gl.uniform1i(gl.getUniformLocation(compositeProg, "uBloomWide"), 2);
+    gl.uniform1i(compositing.uBloomWide, 2);
 
+    const sinP=Math.sin(state.pitch), cosP=Math.cos(state.pitch);
+    const projectY=y=>.5+(y*cosP-camY)*1.04/(camDist-y*sinP);
+    const crownY=projectY(2.21);
+    const starGlow=smoothstep(17.25,18.14,state.time);
+    const cx=(1+offsetX)*.5;
+    const floor=projectY(-1.92);
+    gl.uniform4f(compositing.uStage,aspect,state.time,state.scatter,state.wishBurst);
+    gl.uniform4f(compositing.uCrown,cx,crownY,starGlow,.38/camDist);
+    gl.uniform2f(compositing.uFloor,floor,smoothstep(2.7,4.3,state.time));
     drawQuad(compositeProg);
+    if (starButton && starGlow>0) {
+      starButton.style.left=(cx*100)+'%';
+      starButton.style.top=((1-crownY)*100)+'%';
+    }
   }
 
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lastFrameMs = performance.now();
+  let live=false;
   function tick(now) {
-    const dt = Math.min(0.05, (now - lastFrameMs) / 1000);
+    if (document.hidden || now-lastFrameMs < 1000/72) {requestAnimationFrame(tick);return}
+    const dt = clamp((now-lastFrameMs)/1000,0,.12);
+    if(state.paused && state.time===0 && !document.getElementById("intro-splash").hidden){
+      lastFrameMs=now;
+      requestAnimationFrame(tick);
+      return;
+    }
     lastFrameMs = now;
 
     if (!state.paused) {
-      state.time += dt;
-      state.rotY += dt * 0.24;
+      if(!reducedMotion || state.time<FINISHED){
+        state.time+=dt;
+        state.rotY+=dt*(state.scatter>.5?.038:.125);
+        state.snow+=dt*(1+state.finaleBoost*.45+state.wishBurst*1.26);
+      }
     }
 
-    state.userRotY += (state.targetUserRotY - state.userRotY) * 0.1;
-    state.pitch += (state.targetPitch - state.pitch) * 0.1;
-    state.zoom += (state.targetZoom - state.zoom) * 0.1;
-    state.scatter += (state.targetScatter - state.scatter) * 0.075;
+    const ease=1-Math.exp(-dt*7.4);
+    state.userRotY += (state.targetUserRotY - state.userRotY) * ease;
+    state.pitch += (state.targetPitch - state.pitch) * ease;
+    state.zoom += (state.targetZoom - state.zoom) * ease;
+    state.scatter += (state.targetScatter - state.scatter) * (1-Math.exp(-dt*(reducedMotion?24:4.0)));
     state.finaleBoost += (state.targetFinaleBoost - state.finaleBoost) * 0.055;
     // Linger luxuriously (~10s) during the grand tree celebration finale
-    state.wishBurst *= Math.pow(0.84, dt);
+    state.wishBurst *= Math.pow(0.71, dt);
     if (state.wishBurst < 0.002) state.wishBurst = 0;
 
-    updateCodeAndGreeting(state.time);
+    if(state.time<36. || !stage.classList.contains("formed"))updateCodeAndGreeting(state.time);
+    else if (stage.classList.contains("invitation"))stage.classList.remove("invitation");
+    else if(celebrationBannerUntil>0){
+      updateWhisperHint();
+      if(now>=celebrationBannerUntil)celebrationBannerUntil=0;
+    }
     drawFrame();
+    if(!live) {
+      live=true;
+      stage.classList.remove("warming");
+    }
     requestAnimationFrame(tick);
   }
 
@@ -1582,7 +1650,6 @@
   let lastPinchDist = 0;
 
   function toggleGalaxy(tapX, tapY) {
-    hasInteracted = true;
     setScatterTarget(state.targetScatter > 0.5 ? 0 : 1);
     window.dispatchEvent(
       new CustomEvent("noel:galaxy-toggle", { detail: { x: tapX, y: tapY } })
@@ -1592,7 +1659,7 @@
   let lastPointerDragAt = 0;
 
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".photo-spotlight, .polaroid-card, .gift-hotspot, .top-orbs")) return;
+    if (e.target.closest(".photo-spotlight, .polaroid-card, button, .top-orbs, .long-note .inside")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       downX = e.clientX;
@@ -1656,7 +1723,7 @@
   stage.addEventListener(
     "wheel",
     (e) => {
-      if (e.target.closest(".photo-spotlight")) return;
+      if (e.target.closest(".photo-spotlight, .long-note .inside")) return;
       e.preventDefault();
       state.targetZoom = clamp(state.targetZoom - e.deltaY * 0.0008, 0.72, 1.55);
     },
@@ -1666,19 +1733,34 @@
   if (giftHotspot) {
     giftHotspot.addEventListener("click", (e) => {
       e.stopPropagation();
+      window.NoelAudio?.startNow();
       replay();
     });
   }
 
   // Subtle keyboard conveniences on desktop
   window.addEventListener("keydown", (e) => {
-    if (e.key === "r" || e.key === "R") replay();
+    if (e.defaultPrevented || !document.getElementById("intro-splash").hidden ||
+        window.NoelPhotoWall?.isSpotlightOpen() || e.target.closest("button, .polaroid-card")) return;
+    if (e.key==="Escape" && state.time<18.25) {
+      state.time=FINISHED;updateCodeAndGreeting(state.time);
+    }
+    if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey) replay();
     else if (e.key === " ") {
       e.preventDefault();
       toggleGalaxy();
     }
   });
 
+  starButton?.addEventListener("click",()=>{
+    window.NoelAudio?.startNow();
+    if (state.paused) state.paused=false;
+    state.wishBurst=1;
+    window.dispatchEvent(new CustomEvent("noel:star"));
+  });
+  document.getElementById("open-album")?.addEventListener("click",()=>toggleGalaxy());
+  document.getElementById("return-tree")?.addEventListener("click",()=>toggleGalaxy());
+  document.getElementById("skip-intro")?.addEventListener("click",()=>{state.time=FINISHED;updateCodeAndGreeting(state.time);});
   window.NoelApp = {
     onFrame(cb) {
       frameListeners.push(cb);
@@ -1717,9 +1799,10 @@
       return greeting.to;
     },
     startExperience() {
-      state.time = 0;
-      state.paused = false;
-      updateCodeAndGreeting(0);
+      state.paused=false;
+      state.time=reducedMotion?FINISHED:0;
+      lastFrameMs=performance.now();
+      updateCodeAndGreeting(state.time);
     },
     toggleGalaxy,
     replay,
@@ -1728,7 +1811,8 @@
 
   window.__noelSeek = (sec, opts = {}) => {
     state.time = sec;
-    state.rotY = sec * 0.24;
+    state.rotY = sec * .125;
+    state.snow=sec;
     if (typeof opts.paused === "boolean") state.paused = opts.paused;
     if (typeof opts.scatter === "number") setScatterTarget(opts.scatter, true);
     greetingPanelEl.classList.add("instant-reveal");
@@ -1736,23 +1820,31 @@
     drawFrame();
   };
 
+  canvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();
+    stage.classList.add("postcard");
+    state.time=FINISHED;
+    updateCodeAndGreeting(state.time);
+  });
+  canvas.addEventListener("webglcontextrestored",()=>location.reload());
   const initParams = new URLSearchParams(window.location.search);
   const hasSplashEl = !!document.getElementById("intro-splash");
   if (initParams.has("t")) {
     const tVal = parseFloat(initParams.get("t"));
-    if (!Number.isNaN(tVal)) {
+    if (Number.isFinite(tVal)) {
       state.time = tVal;
-      state.rotY = tVal * 0.24;
+      state.rotY = tVal * .125;
+      state.snow=tVal;
       state.paused = initParams.get("pause") === "1";
       greetingPanelEl.classList.add("instant-reveal");
     }
   } else if (hasSplashEl && initParams.get("skipSplash") !== "1") {
-    // Wait cleanly at t=0 until visitor clicks the opening splash screen
-    state.paused = true;
+    state.time=0;
+    state.paused=true;
   }
   if (initParams.has("scatter")) {
     const sVal = parseFloat(initParams.get("scatter"));
-    if (!Number.isNaN(sVal)) setScatterTarget(sVal, true);
+    if (Number.isFinite(sVal)) setScatterTarget(sVal, true);
   }
 
   updateCodeAndGreeting(state.time);

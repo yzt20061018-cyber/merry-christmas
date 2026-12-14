@@ -12,6 +12,8 @@
   const quoteEl = document.getElementById("splash-quote");
   const hintEl = document.getElementById("splash-hint");
   if (!splash || !canvas) return;
+  const stage=document.getElementById("stage");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Populate custom splash text from config.js if provided
   const cfg = window.NOEL_CONFIG || {};
@@ -32,6 +34,7 @@
   const params = new URLSearchParams(window.location.search);
   if (params.has("t") || params.get("skipSplash") === "1") {
     splash.hidden = true;
+    stage.removeAttribute("inert");
     return;
   }
 
@@ -53,7 +56,7 @@
      Silhouette (Curved Diamond Star Cloud with Organic Flowing Filaments)
      ------------------------------------------------------------------------ */
   const isCompact = Math.min(window.innerWidth, window.innerHeight) < 620;
-  const COUNT = isCompact ? 2400 : 3800;
+  const COUNT = isCompact ? 1700 : 2950;
 
   let seed = 20261209;
   function rand() {
@@ -97,8 +100,8 @@
       r,
       g,
       b,
-      baseAlpha: (0.14 + 0.52 * edgeFade) * (brightCore ? 1.4 : 0.92),
-      size: brightCore ? 1.2 + rand() * 1.0 : 0.72 + rand() * 1.0,
+      baseAlpha: (0.23 + 0.57 * edgeFade) * (brightCore ? 1.4 : 0.92),
+      size: brightCore ? 1.2 + rand() * 1.0 : 0.82 + rand() * 1.07,
       phase: rand() * Math.PI * 2,
       driftSpd: 0.35 + rand() * 0.65,
       swirlR: 0.006 + rand() * 0.014,
@@ -107,6 +110,12 @@
     });
   }
 
+  // Two thin streams curl around the original star of dust.
+  const dust=[];
+  for(let i=0;i<(isCompact?1160:1820);i++){
+    const v=rand()*2-1;
+    dust.push({v,offset:(rand()+rand()+rand()-1.5)*.076,phase:rand()*6.283,size:rand(),side:i%2?-1:1});
+  }
   let running = true;
   let leaving = false;
   let leaveStart = 0;
@@ -126,7 +135,7 @@
     // Tall graceful 4-point star-diamond scale matching the reference proportions
     const minDim = Math.min(cw, ch);
     const rx = cw < ch ? cw * 0.48 : minDim * 0.46;
-    const ry = cw < ch ? ch * 0.34 : minDim * 0.50;
+    const ry = cw < ch ? ch * 0.34 : minDim * 0.456;
     const cx = cw * 0.5;
     const cy = ch * 0.505;
 
@@ -157,7 +166,25 @@
       ctx.fillRect(x, y, p.size, p.size);
     }
 
-    requestAnimationFrame(renderSplash);
+    ctx.globalCompositeOperation="lighter";
+    for(const p of dust){
+      const v=p.v,u=p.side*(.77*Math.pow(1-Math.abs(v)**.67,1.5)+p.offset);
+      const wave=Math.sin(t*.42+4.4*v)*.04;
+      const x=cx+rx*(u+wave)+u*dispEase*minDim*.9;
+      const y=cy+ry*(v+.015*Math.cos(t*.54+p.phase))*(1+dispEase);
+      const light=(.46+.44*Math.sin(p.phase+t*1.34))*(1-dispEase);
+      const size=p.size*1.25+.55;
+      ctx.globalAlpha=light;
+      ctx.fillStyle=p.size>.84?"#ffebbc":"#dc9f43";
+      ctx.fillRect(x,y,size,size);
+      if(p.size>.987) {
+        ctx.globalAlpha=light*.77;
+        ctx.fillRect(x-3,y,8,.75);ctx.fillRect(x,y-5,.75,11);
+      }
+    }
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="source-over";
+    if (!reduce)requestAnimationFrame(renderSplash);
   }
 
   requestAnimationFrame(renderSplash);
@@ -172,27 +199,26 @@
     leaveStart = performance.now();
     splash.classList.add("leaving");
 
-    // 1. Start Silent Night BGM + Immersive Background AI Hand Gestures inside user gesture
+    // Music starts with the tap. Only the hand icon may request camera access.
     if (window.NoelAudio && typeof window.NoelAudio.startNow === "function") {
       window.NoelAudio.startNow(1500);
     }
-    if (window.NoelGesture && typeof window.NoelGesture.start === "function") {
-      window.NoelGesture.start(true);
-    }
+    stage.removeAttribute("inert");
 
     // 2. Begin noel.js & 3D gift opening choreography right as gold dust opens up
     setTimeout(() => {
       if (window.NoelApp && typeof window.NoelApp.startExperience === "function") {
         window.NoelApp.startExperience();
       }
-    }, 320);
+    }, reduce?0:420);
 
     // 3. Remove splash completely after smooth 1.15s fade
     setTimeout(() => {
       running = false;
       splash.hidden = true;
       window.removeEventListener("resize", resize);
-    }, 1200);
+      canvas.width=canvas.height=1;
+    }, reduce?0:1200);
   }
 
   splash.addEventListener("click", enterExperience);

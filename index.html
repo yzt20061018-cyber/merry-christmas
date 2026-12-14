@@ -10,17 +10,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Merry Christmas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400;500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500&family=Zhi+Mang+Xing&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="./style.css?v=20261210a" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css?v=noel-3" />
 </head>
 <body>
   <!-- Poetic Golden Stardust Opening Splash (Click/Tap Anywhere to Enter & Start BGM) -->
@@ -35,11 +26,12 @@
     </div>
   </div>
 
-  <main class="stage" id="stage">
+  <main class="stage" id="stage" inert>
     <!-- Full-bleed WebGL 3D Luminous Particle Canvas -->
     <canvas id="scene-canvas" aria-label="3D 粒子圣诞树"></canvas>
 
     <!-- Lightweight 2D Magic Overlay: Shooting Stars & Fingertip Stardust Trail -->
+    <canvas id="source-dust" aria-hidden="true"></canvas>
     <canvas id="magic-canvas" aria-hidden="true"></canvas>
 
     <!-- 3D Perspective-Projected Polaroid Photo Wall -->
@@ -51,7 +43,7 @@
         <span class="code-filename">noel.js</span>
       </div>
       <div class="code-divider" aria-hidden="true"></div>
-      <ol class="code-lines" id="code-lines" aria-live="off"></ol>
+      <div class="code-window"><ol class="code-lines" id="code-lines" aria-live="off"></ol></div>
     </aside>
 
     <!-- Right / Bottom: Calligraphic Greeting & Personal Blessing -->
@@ -106,15 +98,19 @@
     <button
       type="button"
       class="gift-hotspot"
-      id="gift-hotspot"
+      id="gift-hotspot" title="再写一次"
       aria-label="轻点礼盒重播开场动画"
     ></button>
+
+    <button id="star-button" type="button" aria-label="点亮爱心，放烟花" title="许个愿吧"></button>
+    <button id="open-album" type="button" aria-label="展开回忆相册">双击星空，翻开回忆</button>
+    <button id="return-tree" type="button">回到圣诞树</button>
 
     <!-- Whisper-Subtle Poetic Interaction Hint -->
     <p class="whisper-hint" id="whisper-hint" aria-live="polite"></p>
 
     <!-- Tap-to-Focus Polaroid Memory Spotlight + 15th Photo Finale Easter Egg -->
-    <div class="photo-spotlight" id="photo-spotlight" hidden>
+    <div class="photo-spotlight" id="photo-spotlight" role="dialog" aria-label="冬日相册" aria-modal="true" hidden>
       <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
 
       <!-- Photo Card View -->
@@ -159,11 +155,13 @@
     </div>
   </main>
 
-  <script src="./config.js?v=20261211a"></script>
-  <script src="./noel-engine.js?v=20261210a"></script>
-  <script src="./photo-wall.js?v=20261210a"></script>
-  <script src="./audio-magic.js?v=20261210a"></script>
-  <script src="./hand-gesture.js?v=20261210a"></script>
-  <script src="./intro-splash.js?v=20261210a"></script>
+  <script src="./config.js?v=noel-3"></script>
+  <script src="./postcard.js"></script>
+  <script src="./source-dust.js"></script>
+  <script src="./noel-engine.js?v=noel-3"></script>
+  <script src="./photo-wall.js?v=noel-3"></script>
+  <script src="./audio-magic.js?v=noel-3"></script>
+  <script src="./hand-gesture.js?v=noel-3"></script>
+  <script src="./intro-splash.js?v=noel-3"></script>
 </body>
 </html>

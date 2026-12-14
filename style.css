@@ -105,7 +105,7 @@ body {
 }
 
 .splash-line {
-  font-family: "Noto Serif SC", "LXGW WenKai", "Songti SC", "STSong", "SimSun", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
   font-weight: 300;
   font-size: clamp(17px, 2.15vw, 27px);
   line-height: 1.78;
@@ -125,7 +125,7 @@ body {
 
 .splash-hint {
   margin-top: clamp(78px, 14dvh, 148px);
-  font-family: "Noto Serif SC", "LXGW WenKai", "Songti SC", "STSong", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", "Songti SC", "STSong", serif;
   font-size: clamp(11.5px, 1vw, 13.5px);
   letter-spacing: 0.22em;
   color: rgba(255, 242, 226, 0.56);
@@ -517,104 +517,6 @@ body {
 }
 
 /* =========================================================
-   Right / Bottom: Calligraphic Greeting & Blessing
-   ========================================================= */
-.greeting-panel {
-  position: absolute;
-  left: clamp(56%, 59.5vw, 63%);
-  right: clamp(24px, 4vw, 64px);
-  top: clamp(50px, 15.5vh, 165px);
-  z-index: 10;
-  pointer-events: none;
-  text-align: left;
-  transition: opacity 0.6s ease;
-}
-
-.instant-reveal .greeting-title,
-.instant-reveal .greeting-to,
-.instant-reveal .poem-line {
-  transition: none !important;
-}
-
-.greeting-title {
-  font-family: "Great Vibes", "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive;
-  font-weight: 400;
-  font-size: clamp(36px, 4.35vw, 68px);
-  line-height: 1.15;
-  letter-spacing: 0.015em;
-  color: #ffffff;
-  text-shadow:
-    0 0 18px rgba(255, 195, 224, 0.45),
-    0 0 38px rgba(255, 118, 178, 0.22);
-  opacity: 0;
-  transform: translateY(10px);
-  filter: blur(5px);
-  transition:
-    opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 1.25s cubic-bezier(0.22, 1, 0.36, 1);
-  white-space: nowrap;
-}
-
-.greeting-title.revealed {
-  opacity: 1;
-  transform: translateY(0);
-  filter: blur(0);
-}
-
-.greeting-to {
-  margin-top: clamp(18px, 3.2vh, 34px);
-  font-family: "Zhi Mang Xing", "Ma Shan Zheng", "STKaiti", "KaiTi", "Kaiti SC", serif;
-  font-size: clamp(22px, 2.35vw, 36px);
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  color: #fff7fa;
-  text-shadow: 0 0 14px rgba(255, 180, 214, 0.32);
-  opacity: 0;
-  transform: translateY(8px);
-  filter: blur(4px);
-  transition:
-    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.95s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.greeting-to.revealed {
-  opacity: 1;
-  transform: translateY(0);
-  filter: blur(0);
-}
-
-.greeting-poem {
-  margin-top: clamp(14px, 2.6vh, 28px);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8px, 1.35vh, 15px);
-}
-
-.poem-line {
-  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", "Kaiti SC", "FangSong", serif;
-  font-size: clamp(17px, 1.72vw, 27px);
-  line-height: 1.48;
-  letter-spacing: 0.08em;
-  color: rgba(255, 246, 250, 0.94);
-  text-shadow: 0 0 12px rgba(255, 180, 215, 0.24);
-  opacity: 0;
-  transform: translateY(7px);
-  filter: blur(3px);
-  transition:
-    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.poem-line.revealed {
-  opacity: 1;
-  transform: translateY(0);
-  filter: blur(0);
-}
-
-/* =========================================================
    3D Perspective-Projected Polaroid Photo Wall
    ========================================================= */
 .photo-stage {
@@ -856,7 +758,8 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center;
+  object-fit: contain;
   display: block;
   opacity: 1;
   transform: scale(1);
@@ -927,7 +830,7 @@ body {
   width: auto;
   padding: 0 12px;
   font-size: 12px;
-  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", serif;
   background: linear-gradient(135deg, #ff85bf, #e05396);
   color: #fff9fc;
   letter-spacing: 0.06em;
@@ -946,7 +849,7 @@ body {
   border: 1px solid rgba(226, 95, 155, 0.35);
   background: linear-gradient(135deg, rgba(255, 132, 192, 0.16), rgba(255, 212, 165, 0.2));
   color: #6b2447;
-  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", serif;
   font-size: 12.5px;
   letter-spacing: 0.1em;
   padding: 8px 12px;
@@ -1025,7 +928,7 @@ body {
 
 .finale-to {
   margin-top: 10px;
-  font-family: "Noto Serif SC", "LXGW WenKai", "STKaiti", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", "STKaiti", serif;
   font-weight: 400;
   font-size: 21px;
   letter-spacing: 0.1em;
@@ -1109,7 +1012,7 @@ body {
     0 8px 28px rgba(0, 0, 0, 0.45),
     0 0 24px rgba(255, 165, 210, 0.28);
   color: #fff7fb;
-  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", serif;
   font-size: 14px;
   letter-spacing: 0.12em;
   cursor: pointer;
@@ -1163,7 +1066,7 @@ body {
   border: 0;
   background: transparent;
   color: rgba(255, 224, 238, 0.56);
-  font-family: "Noto Serif SC", "LXGW WenKai", serif;
+  font-family: "LXGW WenKai", "Noto Serif SC", serif;
   font-size: 12px;
   letter-spacing: 0.1em;
   padding: 4px 8px;
@@ -1180,75 +1083,7 @@ body {
   font-size: 12px;
 }
 
-/* =========================================================
-   Mobile Portrait Adaptation (iPhone / Android / WeChat)
-   ========================================================= */
-@media (max-aspect-ratio: 1 / 1), (max-width: 820px) {
-  .code-panel {
-    left: 12px;
-    top: max(12px, calc(env(safe-area-inset-top) + 8px));
-    width: auto;
-    max-width: min(195px, 56vw);
-  }
-
-  .code-tab {
-    padding-bottom: 4px;
-  }
-
-  .code-filename {
-    font-size: 10.5px;
-  }
-
-  .code-divider {
-    margin-bottom: 6px;
-  }
-
-  .code-lines {
-    gap: 1.5px;
-  }
-
-  .code-row {
-    font-size: 8.8px;
-    line-height: 1.3;
-    min-height: 1.3em;
-    padding-left: 5px;
-  }
-
-  .line-num {
-    width: 15px;
-    flex-basis: 15px;
-    margin-right: 7px;
-  }
-
-  .greeting-panel {
-    left: 18px;
-    right: 18px;
-    top: auto;
-    bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px));
-    text-align: center;
-  }
-
-  .greeting-title {
-    font-size: clamp(32px, 9.2vw, 44px);
-    white-space: normal;
-  }
-
-  .greeting-to {
-    margin-top: 8px;
-    font-size: clamp(18px, 5vw, 23px);
-  }
-
-  .greeting-poem {
-    margin-top: 8px;
-    gap: 4px;
-  }
-
-  .poem-line {
-    font-size: clamp(14.5px, 3.9vw, 17.5px);
-    line-height: 1.42;
-    letter-spacing: 0.06em;
-  }
-
+@media (max-aspect-ratio:1/1), (max-width:820px){
   .polaroid-card {
     width: 92px;
     padding: 5px 5px 17px;
@@ -1265,32 +1100,195 @@ body {
   }
 }
 
-/* Compact short phones (e.g. iPhone SE 375x667) */
-@media (max-height: 700px) and (max-aspect-ratio: 1 / 1) {
-  .code-row {
-    font-size: 8.5px;
-    line-height: 1.24;
-  }
 
-  .greeting-panel {
-    bottom: max(32px, calc(env(safe-area-inset-bottom) + 26px));
-  }
+@font-face{font-family:"Great Vibes";src:url("./fonts/Script.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2") format("woff2");font-display:swap}
+:root{
+  --hand:"LXGW WenKai","STKaiti","KaiTi","Kaiti SC",serif;
+  --code-comment:#888292;
+  --code-string:#a4dec5;
+  --code-keyword:#f290b5;
+  --code-ident:#e2e0ee;
+  --code-punct:#aba8bf;
+}
+[hidden]{display:none!important}
+button{font-family:var(--hand);cursor:pointer}
+button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outline-offset:4px}
+#source-dust{position:absolute;inset:0;width:100%;height:100%;z-index:14;pointer-events:none}
+.intro-splash{background:black}
+.splash-line,.splash-hint{font-family:var(--hand);font-weight:400}
+.splash-line{font-size:clamp(18px,min(2.14vw,3.24vh),40px);text-shadow:0 2px 5px #12080a,0 0 24px #ffd9a463}
+.splash-hint{color:#ffe3b8;letter-spacing:.32em;font-size:clamp(13px,1.09vw,17px)}
+.splash-content{padding:0}
+.splash-quote{gap:2.1dvh}
+.splash-hint{margin-top:14dvh}
+.intro-splash:focus-visible{outline:1px solid #f7c88761;outline-offset:-5px}
+.top-orbs{gap:3px;top:max(13px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));opacity:.52;transition:opacity .5s}
+.corner-orb,.music-orb.waiting,.music-orb.playing,.music-orb.muted,.gesture-orb.active{
+  width:36px;height:36px;background:none;box-shadow:none;border:0;backdrop-filter:none;
+  animation:none;opacity:.84;color:#ffe6ef;
+}
+.music-orb.muted{opacity:.6}
+.gesture-orb[aria-busy=true]{animation:caret-blink 1s infinite}
+.top-orbs:hover,.top-orbs:focus-within,.top-orbs:has(.active){opacity:1}
+.stage.writing .top-orbs:not(:hover):not(:focus-within){opacity:.29}
+.code-panel{top:17%;left:4.1%;width:26.4%;font-family:Consolas,"SFMono-Regular",Menlo,"Liberation Mono",monospace;letter-spacing:.002em}
+.code-tab{padding-bottom:1.24vh}
+.code-filename{font-size:clamp(11px,min(1.16vw,1.95vh),23px);color:#d7cfda}
+.code-divider{width:88%;margin-bottom:2.12vh;background:linear-gradient(90deg,#ffe8f237,#fddde800)}
+.code-lines{gap:min(.95vh,.62vw)}
+.code-row{font-size:min(1.1vw,1.94vh);min-height:1.37em;line-height:1.37;padding-left:.25em}
+.code-row.blank{min-height:.51em}
+.code-row::before{height:.88em;top:.22em;left:-.18em}
+.line-num{flex:0 0 1.7em;width:1.7em;margin-right:1.12em;font-size:.81em}
+.line-content{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}
+.tok-string{color:#acdaca}
+.code-row[data-cue="name"] .tok-string{color:#ffb5d1;font-family:var(--hand);text-shadow:0 0 11px #ff4e9a8a}
+.code-row.ps .line-content{font-family:var(--hand);letter-spacing:.07em;font-size:1.09em}
+.code-row.ps .tok-comment{color:#d9bdca}
+.caret{width:1.5px;height:1.03em;margin-left:2px;animation:caret-blink 1.12s steps(1) infinite}
+.stage:not(.crowned) .code-row.active .caret{animation:none}
+.greeting-panel{
+  position:absolute;left:69%;right:2.4%;top:21%;z-index:10;pointer-events:none;
+  text-align:left;transition:opacity .62s;color:#fff0f7;font-family:var(--hand);
+}
+.stage.galaxy-mode .greeting-panel,.stage.galaxy-mode .code-panel{visibility:hidden;opacity:0}
+.greeting-title{
+  font-family:"Great Vibes","Snell Roundhand",cursive;font-weight:400;
+  font-size:min(4.29vw,7.24vh);line-height:1.34;white-space:nowrap;color:#fff9fc;
+  text-shadow:0 0 13px #ea96bf75,0 0 32px #e459925e;
+  margin:-.12em -.38em -.14em;padding:.12em .38em .14em;
+  opacity:0;mask-image:linear-gradient(90deg,#000 calc(var(--ink) - 8%),transparent var(--ink));
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--ink) - 8%),transparent var(--ink));
+}
+.greeting-title.revealed{opacity:1}
+.written .greeting-title{-webkit-mask-image:none;mask-image:none}
+.greeting-to,.poem-line{
+  font-family:var(--hand);font-weight:400;line-height:1.58;letter-spacing:.067em;color:#ffeef6;
+  text-shadow:0 0 14px #ff94bf63;opacity:0;transform:translateY(5px);filter:blur(3px);
+  transition:opacity .95s ease,transform .9s ease,filter .8s ease;
+  overflow-wrap:anywhere;
+}
+.greeting-to{font-size:min(2.04vw,3.34vh);margin-top:3.4vh;color:#fff}
+.greeting-poem{display:flex;flex-direction:column;gap:1.26vh;margin-top:2.18vh}
+.poem-line{font-size:min(1.66vw,2.86vh)}
+.instant-reveal .greeting-to,.instant-reveal .poem-line{transition:none}
+.greeting-to.revealed,.poem-line.revealed{opacity:1;transform:none;filter:none}
+#star-button{position:absolute;z-index:9;visibility:hidden;border:0;background:transparent;width:max(9dvh,42px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%}
+.crowned:not(.galaxy-mode) #star-button{visibility:visible}
+.gift-hotspot:not(.active){visibility:hidden}
+#open-album,#return-tree{
+  position:absolute;left:50%;bottom:max(2.8dvh,env(safe-area-inset-bottom));z-index:16;
+  transform:translateX(-50%);font-size:clamp(12px,1.01vw,17px);letter-spacing:.15em;
+  padding:9px 14px;color:#f3d9e7;background:none;border:0;transition:opacity .85s;
+  white-space:nowrap;text-shadow:0 0 8px #040102;
+}
+#open-album{opacity:0;visibility:hidden;pointer-events:none}
+.formed:not(.galaxy-mode) #open-album{visibility:visible;pointer-events:auto;opacity:.31}
+.stage.invitation:not(.galaxy-mode) #open-album,#open-album:hover,#open-album:focus-visible{opacity:.76}
+#return-tree{display:none}
+.galaxy-mode #return-tree{display:block;opacity:.77}
+.whisper-hint{bottom:max(3.7dvh,env(safe-area-inset-bottom));color:#ffdfc7;font-family:var(--hand);font-size:clamp(14px,1.16vw,20px)}
+.stage:has(.whisper-hint.visible) #open-album{display:none}
+.photo-stage.pendants .polaroid-card{
+  border-radius:2px;box-shadow:0 0 28px #fbd9e16b,0 6px 19px #300e217a;
+  padding:6px 6px 14px;background:#fff5f2;border:none;
+}
+.photo-stage.pendants .polaroid-pin,.photo-stage.pendants .polaroid-caption{display:none}
+.pendants .polaroid-frame{border-radius:0}
+.pendants .polaroid-frame img{filter:saturate(.78) contrast(.96)}
+@media(hover:hover){
+  .pendants .polaroid-card:hover{z-index:420!important;box-shadow:0 0 24px #ffd4e0d1;opacity:1!important}
+  .pendants .polaroid-card:hover .polaroid-frame img{filter:none}
+}
+@media(max-aspect-ratio: 139/100) and (min-aspect-ratio: 108/100){
+  .code-panel{left:2.6%;width:28.4%}
+  .code-row{font-size:1.21vw}
+  .greeting-panel{left:69%;right:1%}
+  .greeting-title{font-size:4.42vw}
+  .poem-line{font-size:1.87vw}
+  .greeting-to{font-size:2.28vw}
+}
+@media(max-aspect-ratio:10799/10000){
+  .splash-line{font-size:clamp(16px,4.5vw,26px);letter-spacing:.075em}
+  .splash-hint{font-size:12px}
+  .code-panel{left:4.3vw;top:max(2.34dvh,env(safe-area-inset-top));width:80vw}
+  .code-filename{font-size:min(3.2vw,1.52dvh)}
+  .code-tab{padding-bottom:.58dvh}
+  .code-divider{margin-bottom:.79dvh;width:68%}
+  .code-row{font-size:min(2.91vw,1.31dvh);line-height:1.2;min-height:1.20em}
+  .code-row.blank{min-height:.22em}
+  .code-lines{gap:.157dvh}
+  .code-row.ps .line-content{font-size:1.09em;letter-spacing:.023em}
+  .line-num{margin-right:.91em;font-size:.81em}
+  .greeting-panel{width:96%;left:2%;right:auto;top:auto;bottom:max(5.14dvh,calc(2.8dvh + env(safe-area-inset-bottom)));text-align:center}
+  .greeting-title{font-size:min(10.3vw,5.12dvh);line-height:1.12}
+  .greeting-to{font-size:min(5.1vw,2.24dvh);margin-top:.89dvh;line-height:1.26}
+  .greeting-poem{font-size:inherit;margin-top:.73dvh;gap:.37dvh}
+  .poem-line{font-size:min(4.48vw,1.98dvh);line-height:1.34}
+  .top-orbs{top:max(9px,env(safe-area-inset-top));right:10px}
+  .corner-orb,.music-orb.waiting,.music-orb.playing,.music-orb.muted,.gesture-orb.active{width:34px;height:34px}
+  #open-album,.whisper-hint{bottom:max(.37dvh,calc(env(safe-area-inset-bottom) - 8px));font-size:min(3.2vw,1.5dvh);padding:6px;letter-spacing:.065em}
+  .whisper-hint{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .splash-line,.splash-hint{opacity:1;transform:none}
+}
+.stage.postcard{background:#000 url("./art/tree.jpg") center/100% 100% no-repeat;cursor:default}
+.stage.postcard.galaxy-mode{background:#070310}
+.postcard #scene-canvas,.postcard .pendants,.postcard .gift-hotspot{display:none}
+.postcard #star-button{left:48.3%;top:12%}
+@media(max-aspect-ratio:10799/10000){
+  .stage.postcard:not(.galaxy-mode){background-image:url("./art/tree-tall.jpg")}
+  .postcard #star-button{left:50%;top:26%}
+}
+.photo-stage:not(.pendants) .polaroid-card{background:#fff5e7;border-color:#f5d6b6;border-radius:2px;padding-bottom:9px}
+.photo-stage:not(.pendants) .polaroid-pin{background:radial-gradient(circle at 35% 35%,#fff6e3,#eeab5e 73%);box-shadow:0 0 10px #ffc88e}
+.photo-stage:not(.pendants) .polaroid-caption{font:13px/1.14 var(--hand);color:#63392b}
+.photo-stage:not(.pendants) .polaroid-frame{border-radius:0}
+.spotlight-polaroid{background:#fff7e9;border-radius:4px;max-height:95dvh;overflow-y:auto}
+.spotlight-img-wrap{background:#1b1523;max-height:min(58dvh,calc(95dvh - 168px))}
+.spotlight-index,.spotlight-date,.spotlight-note{font-family:var(--hand);color:#613926}
+.spotlight-nav-btn{font-size:25px;width:42px;height:36px;background:#f1e4d4;color:#754036}
+.spotlight-nav-btn.finale-next{background:#833046;color:#fff8ec;font-size:14px}
+.finale-card{background:linear-gradient(170deg,#28203c,#080e23);border:1px solid #b28b67;border-radius:5px}
+.finale-eyebrow,.finale-line,.finale-to,.finale-accept-btn{font-family:var(--hand)}
+.finale-line{font-size:clamp(15px,1.25vw,19px)}
+.finale-sign{color:#ffe0a7}
+.finale-link-btn{color:#ffdfbc}
+.finale-accept-wrap:not(.revealed),.finale-actions:not(.revealed){visibility:hidden}
+@media(max-height:500px){
+  .spotlight-polaroid{width:min(80vw,470px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:12px}
+  .spotlight-img-wrap{grid-row:1/3;max-height:80dvh}
+  .spotlight-caption{align-self:center}
+}
 
-  .greeting-title {
-    font-size: 28px;
+@media(max-aspect-ratio:10799/10000){
+  .code-window{
+    overflow:hidden;
+    margin-left:-5px;
+    padding:1px 0 2px 5px;
   }
-
-  .greeting-to {
-    margin-top: 5px;
-    font-size: 16px;
-  }
-
-  .greeting-poem {
-    margin-top: 5px;
-    gap: 2px;
-  }
-
-  .poem-line {
-    font-size: 13px;
-  }
+  .code-lines{transition:transform .37s cubic-bezier(.22,.72,.24,1);transform:translateY(var(--offset,0px))}
+  .code-row{font-size:min(3.20vw,1.52dvh);line-height:1.22;min-height:1.22em}
+  .code-row.blank{display:none}
+  .code-panel{width:90%;top:max(2.16dvh,env(safe-area-inset-top))}
+  .code-lines{gap:.24dvh}
+  .code-filename{font-size:min(3.5vw,1.66dvh)}
+  .code-row.ps .line-content{font-size:1.08em}
+  .greeting-panel{bottom:max(4.82dvh,calc(2.8dvh + env(safe-area-inset-bottom)))}
+}
+.greeting-title.long{font-size:min(2.8vw,4.9vh);white-space:normal;overflow-wrap:anywhere}
+@media(max-aspect-ratio:10799/10000){
+  .greeting-title.long{font-size:3.5dvh}
+}
+@media(min-aspect-ratio:108/100) and (max-height:500px) {
+  .code-panel{top:10%;left:3.2vw}
+  .code-lines{gap:.67dvh}
+  .code-row{font-size:min(1.21vw,2.55dvh)}
+  .code-row.blank{min-height:.28em}
+  .greeting-panel{top:24%}
+  .poem-line{font-size:3.4dvh}
+  .greeting-to{font-size:4.1dvh}
 }

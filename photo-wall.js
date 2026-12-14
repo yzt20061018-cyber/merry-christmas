@@ -233,6 +233,7 @@
   };
 
   let focusedIdx = -1;
+  let priorFocus;
   let frontmostIdx = 0;
   let targetedIdx = -1;
   let inGalaxyMode = false;
@@ -263,174 +264,121 @@
     img.src = src;
   }
 
-  const photoCardEls = photos.map((item, idx) => {
-    const card = document.createElement("article");
-    card.className = "polaroid-card";
-    card.setAttribute("role", "button");
-    card.setAttribute("tabindex", "-1");
-    card.setAttribute("aria-label", `查看照片：${item.label}`);
-    card.innerHTML = `
-      <span class="polaroid-pin" aria-hidden="true"></span>
-      <div class="polaroid-frame"><img src="${item.src}" alt="${item.label}" loading="eager" /></div>
-      <p class="polaroid-caption"></p>
-    `;
-    card.querySelector(".polaroid-caption").textContent = item.label;
-    card.addEventListener("click", (e) => {
-      if (!inGalaxyMode) return;
-      e.stopPropagation();
-      openSpotlight(idx);
-    });
-    card.addEventListener("keydown", (e) => {
-      if (!inGalaxyMode) return;
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openSpotlight(idx);
-      }
+  // The same fifteen nodes are tiny polaroids nestling in the branches and
+  // individual prints in the album. Project the ornaments with the tree camera.
+  let pendingPhoto=-1;
+  function choose(idx){
+    if(inGalaxyMode)openSpotlight(idx);
+    else {
+      pendingPhoto=idx;
+      app.setScatter(1);
+    }
+  }
+  const photoCardEls=photos.map((item,idx)=>{
+    const card=document.createElement("article");
+    card.className="polaroid-card";
+    card.setAttribute("role","button");
+    card.tabIndex=-1;
+    card.setAttribute("aria-label","查看照片 · "+item.caption);
+    card.innerHTML='<span class="polaroid-pin" aria-hidden="true"></span><div class="polaroid-frame"><img alt="" /></div><p class="polaroid-caption"></p>';
+    const photo=card.querySelector("img");
+    photo.src=item.src;
+    photo.alt=item.label;
+    photo.addEventListener("error",()=>{
+      photo.src=createArtDataUrl(DEFAULT_ART_SPECS[idx%DEFAULT_ART_SPECS.length],idx);
+      item.src=photo.src;
+    },{once:true});
+    card.querySelector(".polaroid-caption").textContent=item.label;
+    card.addEventListener("click",e=>{e.stopPropagation(); choose(idx)});
+    card.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(idx)}
     });
     photoStage.appendChild(card);
     return card;
   });
-
-  /* ------------------------------------------------------------------------
-     3. Exact 3D Camera-Synced Polaroid Orbit (Desktop + Portrait Mobile)
-     ------------------------------------------------------------------------ */
-  function treeEnvRadius(h) {
-    return 1.72 * Math.pow(Math.max(0, Math.min(1, 1 - h)), 0.84) + 0.02;
+  function smoothstep(a,b,x){
+    const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+    return t*t*(3-2*t);
   }
-
-  function smoothstep(a, b, x) {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  }
-
-  app.onFrame((cam) => {
-    if (!photoCardEls.length) return;
-
-    const showAlpha = Math.max(smoothstep(13.8, 15.2, cam.time), cam.scatter);
-    if (showAlpha <= 0.004) {
-      for (const el of photoCardEls) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
-      }
-      return;
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const noMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const compact=matchMedia('(max-aspect-ratio: 1/1), (max-width: 820px)');
+  let ornamentMode=false, lastActive=false;
+  const stage=document.getElementById("stage");
+  app.onFrame(cam=>{
+    if(!photoCardEls.length)return;
+    stageWidth=cam.width;
+    stageHeight=cam.height;
+    const n=photos.length;
+    const sc=smoothstep(0,1,cam.scatter);
+    const onTree=cam.scatter<.36;
+    const reveal=smoothstep(25.25,27.85,cam.time);
+    if(!stage.classList.contains("galaxy-mode"))pendingPhoto=-1;
+    if(onTree!==ornamentMode){
+      ornamentMode=onTree;
+      photoStage.classList.toggle("pendants",onTree);
     }
-
-    const n = photos.length;
-    stageWidth = cam.width;
-    stageHeight = cam.height;
-    const sc = smoothstep(0, 1, cam.scatter);
-    inGalaxyMode = cam.scatter >= 0.65;
-    if (!inGalaxyMode) {
-      if (targetedIdx !== -1) clearAim();
-      if (!photoSpotlight.hidden) closeSpotlight();
+    inGalaxyMode=stage.classList.contains("galaxy-mode") && cam.scatter>=.55;
+    if(!inGalaxyMode){
+      if(targetedIdx!==-1)clearAim();
+      if(!photoSpotlight.hidden)closeSpotlight();
+    }else if(pendingPhoto>=0){
+      const selected=pendingPhoto;
+      pendingPhoto=-1;
+      openSpotlight(selected);
     }
-    const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
-    const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
-    const fov = 2.08;
-
-    const multiTier = n >= 10;
-    let bestFrontZ = -Infinity;
-
-    for (let i = 0; i < n; i++) {
-      const el = photoCardEls[i];
-      const frac = n > 1 ? i / (n - 1) : 0.5;
-
-      // Tree Mode: hanging Polaroid ornaments spiraling gently around the boughs
-      const h = 0.10 + frac * 0.72;
-      const treeAngle = i * 2.39996 + 0.55;
-      const treeR = treeEnvRadius(h) + (multiTier ? 0.24 : 0.28);
-      const tx = Math.cos(treeAngle) * treeR;
-      const ty = -1.52 + h * 3.5 + Math.sin(cam.time * 1.4 + i) * 0.04;
-      const tz = Math.sin(treeAngle) * treeR;
-
-      // Galaxy Mode: staggered 2-tier 3D orbital gallery when 10+ photos so every card breathes
-      const tier = multiTier ? i % 2 : 0;
-      const tierCount = multiTier ? Math.ceil(n / 2) : n;
-      const tierIdx = multiTier ? Math.floor(i / 2) : i;
-      const galAngle =
-        (tierIdx / Math.max(1, tierCount)) * Math.PI * 2 +
-        tier * (Math.PI / Math.max(1, tierCount)) +
-        cam.time * (tier === 0 ? 0.085 : -0.065);
-      const galR = cam.isPortrait
-        ? (tier === 0 ? 1.52 : 1.24)
-        : (tier === 0 ? 2.68 : 2.15);
-      const gx = Math.cos(galAngle) * galR;
-      const baseTierY = multiTier ? (tier === 0 ? 0.72 : -0.68) : 0.05;
-      const gy =
-        baseTierY +
-        Math.sin(i * 1.35 + cam.time * 0.55) * (cam.isPortrait ? 0.42 : 0.28);
-      const gz = Math.sin(galAngle) * galR;
-
-      const wx = tx + (gx - tx) * sc;
-      const wy = ty + (gy - ty) * sc;
-      const wz = tz + (gz - tz) * sc;
-
-      const rx = wx * cosY - wz * sinY;
-      const rz0 = wx * sinY + wz * cosY;
-      const ry = wy * cosP - rz0 * sinP;
-      const rz = wy * sinP + rz0 * cosP;
-
-      const camZ = rz - cam.camDist;
-      const camY = ry - cam.camY;
-
-      if (camZ >= -0.4) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
-        cardScreenPos[i].visible = false;
-        continue;
-      }
-
-      if (rz > bestFrontZ) {
-        bestFrontZ = rz;
-        frontmostIdx = i;
-      }
-
-      const invZ = 1.0 / -camZ;
-      const ndcX = (rx * fov / cam.aspect) * invZ + cam.offsetX;
-      const ndcY = (camY * fov) * invZ;
-
-      const px = (ndcX * 0.5 + 0.5) * cam.width;
-      const py = (0.5 - ndcY * 0.5) * cam.height;
-
-      const depthNorm = smoothstep(-2.6, 2.4, rz);
-      const treeBaseScale = multiTier
-        ? (cam.isPortrait ? 0.36 : 0.40)
-        : (cam.isPortrait ? 0.52 : 0.56);
-      const galBoost = multiTier
-        ? (cam.isPortrait ? 0.56 : 0.58)
-        : (cam.isPortrait ? 0.68 : 0.64);
-      const modeScale = treeBaseScale + sc * galBoost;
-      const baseScale = Math.max(
-        0.24,
-        Math.min(1.45, invZ * cam.camDist * 0.82 * modeScale)
-      );
-      const isTarget = inGalaxyMode && i === targetedIdx;
-      const scale = isTarget ? baseScale * 1.15 : baseScale;
-      const tilt = isTarget
-        ? Math.sin(cam.time * 1.2 + i) * 1.2
-        : (i % 2 === 0 ? 1 : -1) * (5.5 - sc * 2.5) + Math.sin(cam.time * 1.1 + i) * 1.6;
-      const cardAlpha = isTarget
-        ? Math.max(0.95, showAlpha)
-        : showAlpha * (0.28 + 0.72 * depthNorm) * (focusedIdx === i ? 0.12 : 1.0);
-
-      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
-      el.style.opacity = cardAlpha.toFixed(3);
-      el.style.zIndex = String(Math.round(100 + rz * 30 + (isTarget ? 50 : 0)));
-      const clickable = inGalaxyMode && cardAlpha > 0.35;
-      el.style.pointerEvents = clickable ? "auto" : "none";
-      el.style.cursor = clickable ? "pointer" : "default";
-
-      const sp = cardScreenPos[i];
-      sp.x = px;
-      sp.y = py;
-      sp.halfW = 58 * baseScale;
-      sp.halfH = 82 * baseScale;
-      sp.rz = rz;
-      sp.alpha = cardAlpha;
-      sp.visible = clickable;
+    if(lastActive!==inGalaxyMode){
+      lastActive=inGalaxyMode;
+      photoCardEls.forEach(card=>card.tabIndex=inGalaxyMode?0:-1);
+    }
+    // A shallow curved gallery keeps all prints selectable even on a phone.
+    const cols=Math.min(n,cam.isPortrait?3:Math.ceil(Math.sqrt(n*1.62)));
+    const rows=Math.ceil(n/cols);
+    const padTop=Math.max(cam.height<500?28:57,cam.height*.116);
+    const availH=cam.height-padTop-Math.max(75,cam.height*.13);
+    const gapX=Math.min(cam.width*.91/cols,cam.height*.34);
+    const gapY=availH/rows;
+    const cardWidth=compact.matches?92:116;
+    const printW=Math.min(gapX*.80,gapY*.542,cam.isPortrait?145:194);
+    const sinP=Math.sin(cam.pitch),cosP=Math.cos(cam.pitch);
+    let best=-Infinity;
+    for(let i=0;i<n;i++){
+      const el=photoCardEls[i];
+      const h=.065+Math.pow((i+.5)/n,1.4)*.72;
+      const a=i*2.399963+.55+cam.rotY;
+      const r=1.55*(1-h)**.87+.085;
+      const y=-1.48+h*3.46+Math.sin(cam.time*1.34+i)*.019;
+      const z=Math.sin(a)*r;
+      const rz=y*sinP+z*cosP;
+      const proj=1.04*cam.height/Math.max(.5,cam.camDist-rz);
+      const tx=(.5+cam.offsetX*.5)*cam.width+Math.cos(a)*r*proj;
+      const ty=.5*cam.height-(y*cosP-z*sinP-cam.camY)*proj;
+      const col=i%cols, row=Math.floor(i/cols);
+      const rowCount=Math.min(n-row*cols,cols);
+      const u=col-(rowCount-1)/2;
+      const v=row-(rows-1)/2;
+      const orbit=cam.userRotY*1.55;
+      const depth=Math.cos(u*.56+orbit+i*.025);
+      const drift=noMotion?0:Math.sin(cam.time*.85+i*6.9);
+      const gx=cam.width*.5+(u+.09*Math.sin(orbit+.51*v))*gapX;
+      const gy=padTop+availH*.5+(v+.049*drift+.07*depth+.11*cam.pitch*u)*gapY;
+      const px=lerp(tx,gx,sc), py=lerp(ty,gy,sc);
+      const isTarget=inGalaxyMode && targetedIdx===i;
+      const weight=lerp(1,Math.min(1.065,Math.max(.8,cam.zoom)),sc);
+      const diameter=Math.min(proj*(cam.isPortrait?.285:.243),cam.width*.083);
+      const w=lerp(diameter,printW*(.95+.057*depth),sc)*weight*(isTarget?1.105:1);
+      const tilt=lerp((i%2?1:-1)*5+Math.sin(a*3)*4,((i%2?1:-1)*3.8+drift*1.42+depth*2.4),sc);
+      const alpha=lerp(reveal*smoothstep(25.2+i*.13,26.55+i*.13,cam.time)*smoothstep(-.12,.55,Math.sin(a))*.94,.98,sc)*(focusedIdx===i?.13:1);
+      const clickable=(inGalaxyMode || (!stage.classList.contains("galaxy-mode") && cam.scatter<.025 && reveal>.96 && alpha>.7)) && alpha>.35;
+      el.style.transform="translate3d("+px.toFixed(2)+"px,"+py.toFixed(2)+"px,0) translate(-50%,-50%) rotate("+tilt.toFixed(1)+"deg) scale("+(w/cardWidth).toFixed(4)+")";
+      el.style.opacity=alpha.toFixed(3);
+      el.style.zIndex=String(Math.round(100+lerp(rz,depth,sc)*18+(isTarget?48:0)));
+      el.style.pointerEvents=clickable?"auto":"none";
+      el.style.cursor=clickable?"pointer":"default";
+      if(depth>best){best=depth;frontmostIdx=i}
+      Object.assign(cardScreenPos[i],{x:px,y:py,halfW:w*.5,halfH:w*.73,rz:depth,alpha,visible:clickable && inGalaxyMode});
     }
   });
-
   /* ------------------------------------------------------------------------
      4. Spotlight Modal + Preload/Fade-In + Touch Swipe + 15th Finale Card
      ------------------------------------------------------------------------ */
@@ -545,6 +493,7 @@
     stopFinaleTypewriter();
     if (finaleActive) setFinaleAtmosphere(false);
 
+    if(photoSpotlight.hidden) priorFocus=document.activeElement;
     focusedIdx = Math.max(0, Math.min(photos.length - 1, idx));
     const item = photos[focusedIdx];
     const isLast = focusedIdx === photos.length - 1;
@@ -552,6 +501,7 @@
     if (finaleCard) finaleCard.hidden = true;
     spotlightPolaroid.hidden = false;
     photoSpotlight.hidden = false;
+    btnSpotlightClose.focus({preventScroll:true});
 
     swapSpotlightImage(item.src, item.label);
     if (spotlightDate) spotlightDate.textContent = item.date;
@@ -562,9 +512,9 @@
     btnPhotoPrev.disabled = focusedIdx === 0;
     btnPhotoPrev.style.opacity = focusedIdx === 0 ? "0.35" : "1";
     btnPhotoNext.classList.toggle("finale-next", isLast);
-    btnPhotoNext.textContent = isLast ? "尾声 ✦" : "›";
+    btnPhotoNext.textContent = isLast ? "读最后一封信" : "›";
     btnPhotoNext.setAttribute("aria-label", isLast ? "查看收尾寄语" : "下一张");
-    if (btnFinaleTrigger) btnFinaleTrigger.hidden = !isLast;
+    if (btnFinaleTrigger) btnFinaleTrigger.hidden = true;
 
     // Silently preload next & previous images in the background
     preloadPhotoAt(focusedIdx + 1);
@@ -622,6 +572,7 @@
     });
 
     setFinaleAtmosphere(true);
+    btnFinaleClose.focus({preventScroll:true});
 
     // Smooth character-by-character typewriter effect (tap letter body to reveal instantly)
     let lineIdx = 0;
@@ -682,7 +633,8 @@
     }
 
     if (finaleCard) finaleCard.scrollTop = 0;
-    finaleTimer = setTimeout(typeNext, 240);
+    if(noMotion)finishTyping();
+    else finaleTimer=setTimeout(typeNext,240);
   }
 
   function closeSpotlight() {
@@ -692,6 +644,7 @@
     focusedIdx = -1;
     lastClosedAt = performance.now();
     photoSpotlight.hidden = true;
+    if(priorFocus && priorFocus.isConnected && priorFocus!==document.body)priorFocus.focus({preventScroll:true});
     spotlightPolaroid.hidden = false;
     if (finaleCard) finaleCard.hidden = true;
   }
@@ -783,6 +736,7 @@
   spotlightPolaroid.addEventListener(
     "touchend",
     (e) => {
+      setTimeout(()=>{handledByTouch=false;},300);
       if (!e.changedTouches.length || (e.target && e.target.closest("button"))) return;
       const dx = e.changedTouches[0].clientX - swipeStartX;
       const dy = e.changedTouches[0].clientY - swipeStartY;
@@ -817,7 +771,21 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (photoSpotlight.hidden) return;
+    if (photoSpotlight.hidden) {
+      if(e.key==="Escape" && document.getElementById("stage").classList.contains("galaxy-mode")){
+        pendingPhoto=-1;
+        app.setScatter(0);
+      }
+      return;
+    }
+    if(e.key==="Tab"){
+      const container=finaleActive ? finaleCard : spotlightPolaroid;
+      const buttons=[...container.querySelectorAll("button:not([hidden]):not(:disabled)")].filter(b=>b.getClientRects().length);
+      const idx=buttons.indexOf(document.activeElement);
+      e.preventDefault();
+      buttons[(idx+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();
+      return;
+    }
     if (e.key === "Escape") closeSpotlight();
     else if (!finaleActive) {
       if (e.key === "ArrowLeft") goPrev();

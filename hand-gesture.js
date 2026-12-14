@@ -476,6 +476,7 @@
     return landmarker;
   }
 
+  let requestId=0;
   async function start(silent = false) {
     if (active || starting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -483,22 +484,31 @@
       return;
     }
 
-    starting = true;
+    const id=++requestId;
+    starting=true;
+    orb.setAttribute("aria-busy","true");
+    if(!silent)showToast("准备开启摄像头手势，再点一次可取消");
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      const input=await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
         audio: false,
       });
+      if(id!==requestId){input.getTracks().forEach(t=>t.stop());return}
+      stream=input;
       video.srcObject = stream;
       await video.play();
     } catch (_) {
-      starting = false;
+      if(id!==requestId)return;
+      stop(true);
       if (!silent) showToast("未开启摄像头权限，可继续使用鼠标或触屏操控");
       return;
     }
 
     try {
+      if(id!==requestId)return;
       await initLandmarker();
+      if(id!==requestId)return;
+      orb.removeAttribute("aria-busy");
       active = true;
       starting = false;
       orb.classList.add("active");
@@ -506,13 +516,15 @@
       showToast("✨ 手势已就绪：🖐张开照片墙 · 👌食指拇指张开选图 · ✊收回 · ☝️划动", 2800);
       loop();
     } catch (_) {
-      starting = false;
+      if(id!==requestId)return;
       stop(true);
       if (!silent) showToast("手势模型加载受限，可继续使用鼠标或触屏操控");
     }
   }
 
   function stop(silent = false) {
+    requestId++;
+    orb.removeAttribute("aria-busy");
     active = false;
     starting = false;
     cancelAnimationFrame(rafId);
@@ -539,8 +551,10 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && active) stop(true);
+    if (document.hidden && (active || starting)) stop(true);
   });
+
+  window.addEventListener("pagehide",()=>stop(true));
 
   window.NoelGesture = {
     start,

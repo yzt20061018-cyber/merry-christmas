@@ -18,10 +18,12 @@
     (window.NOEL_CONFIG && window.NOEL_CONFIG.music) || "./audio/christmas-eve.mp3";
 
   const audio = new Audio();
-  audio.src = musicSrc;
+  const localMusic=location.protocol==="file:" && !musicSrc.startsWith("data:");
+  if(!localMusic) audio.crossOrigin="anonymous";
+  audio.src=musicSrc;
   audio.loop = true;
   audio.preload = "auto";
-  audio.crossOrigin = "anonymous";
+
   audio.volume = 0.0;
 
   let isPlaying = false;
@@ -39,7 +41,7 @@
   }
 
   function connectAnalyser() {
-    if (analyser || !window.AudioContext && !window.webkitAudioContext) return;
+    if (localMusic || analyser || !window.AudioContext && !window.webkitAudioContext) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
@@ -115,22 +117,11 @@
 
   window.NoelAudio = {
     startNow(fadeMs = 1500) {
-      userMuted = false;
-      return playMusic(fadeMs);
+      if (!userMuted && !isPlaying) return playMusic(fadeMs);
     },
   };
 
-  const splashActiveAtLoad =
-    !!document.getElementById("intro-splash") &&
-    !new URLSearchParams(window.location.search).has("t") &&
-    new URLSearchParams(window.location.search).get("skipSplash") !== "1";
-
-  if (!splashActiveAtLoad) {
-    // Try gentle autoplay immediately when bypassing splash
-    playMusic(1600);
-  } else {
-    setOrbState("waiting");
-  }
+  setOrbState("waiting");
 
   // WeChat iOS JSBridge instant autoplay hook (only when splash is not blocking)
   document.addEventListener("WeixinJSBridgeReady", () => {
@@ -139,7 +130,7 @@
   });
 
   function unlockOnFirstGesture(e) {
-    if (e.target && e.target.closest && e.target.closest("#music-orb")) return;
+    if (e.target?.closest?.("#music-orb") || !document.getElementById("intro-splash").hidden) return;
     if (!userMuted && !isPlaying) {
       playMusic(1300);
     }
@@ -341,6 +332,28 @@
 
   // Grand Finale Show right on the Christmas Tree (~9 seconds of fireworks, meteor shower & starlight rain!)
   let grandFinaleEndAt = 0;
+  const timers=new Set();
+  const schedule=(callback,delay)=>{
+    const id=setTimeout(()=>{timers.delete(id);callback()},delay);
+    timers.add(id);
+  };
+  window.addEventListener("noel:replay",()=>{
+    for(const id of timers)clearTimeout(id);
+    timers.clear();
+    grandFinaleEndAt=0;
+    shootingStars.length=trailSparks.length=fireworks.length=ripples.length=0;
+    nextMeteorAt=performance.now()+5800;
+  });
+  let lastWish=0;
+  window.addEventListener("noel:star",()=>{
+    const now=performance.now();
+    if(lastWish && now-lastWish<2600)return;
+    lastWish=now;
+    const tall=cw/ch<1.08;
+    [[tall?.16:.32,.32,40],[tall?.81:.65,.24,540],[.49,tall?.29:.16,1180]].forEach(([x,y,delay])=>{
+      schedule(()=>{if(!app.isGalaxy())spawnFirework(cw*x,ch*y)},delay);
+    });
+  });
   window.addEventListener("noel:grand-finale", () => {
     grandFinaleEndAt = performance.now() + 9500;
 
@@ -366,14 +379,14 @@
         ];
 
     shots.forEach((s) => {
-      setTimeout(() => {
+      schedule(() => {
         spawnFirework(cw * s.x, ch * s.y);
       }, s.t);
     });
 
     // Gentle 7-meteor shooting star shower across the starry sky
     [150, 900, 1750, 2700, 3900, 5200, 6600].forEach((delay) => {
-      setTimeout(spawnShootingStar, delay);
+      schedule(spawnShootingStar, delay);
     });
   });
 
@@ -388,7 +401,8 @@
     ctx.fill();
   }
 
-  let smoothBeat = 0;
+  const quiet=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let smoothBeat = 0, wasClear=false;
 
   function renderMagic(now) {
     // 1. Feed gentle music-reactive shimmer energy into WebGL NoelApp
@@ -412,12 +426,26 @@
       return;
     }
 
+    if(!document.getElementById("intro-splash").hidden) {
+      nextMeteorAt=now+5800;
+      trailSparks.length=0;
+      requestAnimationFrame(renderMagic);
+      return;
+    }
+    if(!shootingStars.length && !trailSparks.length && !ripples.length && !fireworks.length &&
+       (quiet||now<nextMeteorAt) && !finaleMode && now>grandFinaleEndAt) {
+      if(!wasClear)ctx.clearRect(0,0,cw,ch);
+      wasClear=true;
+      requestAnimationFrame(renderMagic);
+      return;
+    }
+    wasClear=false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
     ctx.globalCompositeOperation = "lighter";
 
     // 2. Occasional shooting star across upper sky (slightly more frequent during finale)
-    if (now >= nextMeteorAt) {
+    if (!quiet && now >= nextMeteorAt) {
       spawnShootingStar();
       nextMeteorAt = now + (finaleMode ? 2400 + Math.random() * 2200 : 4600 + Math.random() * 4400);
     }
