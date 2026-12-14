@@ -24,7 +24,6 @@
   const btnFinaleTrigger = document.getElementById("btn-finale-trigger");
 
   const finaleCard = document.getElementById("finale-card");
-  const finaleEyebrow = document.getElementById("finale-eyebrow");
   const finaleTo = document.getElementById("finale-to");
   const finaleBody = document.getElementById("finale-body");
   const finaleSign = document.getElementById("finale-sign");
@@ -223,7 +222,7 @@
       }));
 
   const finaleConfig = cfg.finale || {
-    eyebrow: "EPILOGUE · 冬日尾声",
+    albumNote: "有一封信，写给你。",
     lines: [
       "翻完这组回忆，才发现原来每一个瞬间都闪着光。",
       "愿今年冬天落下的每一场雪，都带着好运与温暖落在你肩上。",
@@ -239,7 +238,10 @@
   let inGalaxyMode = false;
   let lastClosedAt = 0;
   let loadSeq = 0;
+  document.querySelector("#memory-line span").textContent = "// " + (finaleConfig.albumNote || "有一封信，写给你。");
   let finaleTimer = null;
+  let acceptTimer = null;
+  let signed = false;
   let finaleActive = false;
   let stageWidth = window.innerWidth;
   let stageHeight = window.innerHeight;
@@ -274,13 +276,20 @@
       app.setScatter(1);
     }
   }
+  const crop=[28,44,20,31,35,34,38,30,37,35,27,16,33,33,48];
   const photoCardEls=photos.map((item,idx)=>{
     const card=document.createElement("article");
     card.className="polaroid-card";
     card.setAttribute("role","button");
     card.tabIndex=-1;
     card.setAttribute("aria-label","查看照片 · "+item.caption);
-    card.innerHTML='<span class="polaroid-pin" aria-hidden="true"></span><div class="polaroid-frame"><img alt="" /></div><p class="polaroid-caption"></p>';
+    card.innerHTML='<div class="polaroid-frame"><img alt="" draggable="false"></div>';
+    const number=document.createElement("span");
+    number.className="film-number";
+    number.setAttribute("aria-hidden","true");
+    number.textContent="▸ "+String(idx+1).padStart(2,"0");
+    card.appendChild(number);
+    if(crop[idx])card.style.setProperty("--crop",crop[idx]+"%");
     const photo=card.querySelector("img");
     photo.src=item.src;
     photo.alt=item.label;
@@ -288,7 +297,6 @@
       photo.src=createArtDataUrl(DEFAULT_ART_SPECS[idx%DEFAULT_ART_SPECS.length],idx);
       item.src=photo.src;
     },{once:true});
-    card.querySelector(".polaroid-caption").textContent=item.label;
     card.addEventListener("click",e=>{e.stopPropagation(); choose(idx)});
     card.addEventListener("keydown",e=>{
       if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(idx)}
@@ -305,20 +313,42 @@
   const compact=matchMedia('(max-aspect-ratio: 1/1), (max-width: 820px)');
   let ornamentMode=false, lastActive=false;
   const stage=document.getElementById("stage");
+  let layout, settledTarget, settledLayout;
+  function filmLayout(width,height,n) {
+    const portrait=width/height<.86;
+    const cols=Math.min(n,portrait?3:5);
+    const rows=Math.ceil(n/cols);
+    const span=Math.min(height * (portrait ? .765 : .778),width*rows/cols*1.2);
+    const pitch=span/rows;
+    const printW=Math.min(width*.88/cols,pitch*.804);
+    const angle=portrait?-2.25:-3.3;
+    const slope=Math.tan(angle*Math.PI/180);
+    const positions=photos.map((_,i)=>{
+      const row=Math.floor(i/cols);
+      const count=Math.min(n-row*cols,cols);
+      const u=i%cols-(count-1)/2;
+      const side=row%2?1:-1;
+      const offset=side*Math.min(printW*.28,(width-printW*cols)*.235);
+      const dx=u*(printW-1)+offset;
+      return { x:width/2+dx,y:height*.51+(row-(rows-1)/2)*pitch+dx*slope,
+        side, row, tilt:angle, delay:row*.24+(side>0?i%cols:count-1-i%cols)*.104 };
+    });
+    photoStage.style.setProperty("--frame-width",printW+"px");
+    return {width,height,positions,printW};
+  }
   app.onFrame(cam=>{
-    if(!photoCardEls.length)return;
     stageWidth=cam.width;
     stageHeight=cam.height;
     const n=photos.length;
-    const sc=smoothstep(0,1,cam.scatter);
-    const onTree=cam.scatter<.36;
+    const expanding=stage.classList.contains("galaxy-mode");
+    const onTree=noMotion ? !expanding : cam.scatter<.36;
     const reveal=smoothstep(25.25,27.85,cam.time);
-    if(!stage.classList.contains("galaxy-mode"))pendingPhoto=-1;
+    if(!expanding)pendingPhoto=-1;
     if(onTree!==ornamentMode){
       ornamentMode=onTree;
       photoStage.classList.toggle("pendants",onTree);
     }
-    inGalaxyMode=stage.classList.contains("galaxy-mode") && cam.scatter>=.55;
+    inGalaxyMode=expanding && (noMotion || cam.scatter>=.78);
     if(!inGalaxyMode){
       if(targetedIdx!==-1)clearAim();
       if(!photoSpotlight.hidden)closeSpotlight();
@@ -329,18 +359,24 @@
     }
     if(lastActive!==inGalaxyMode){
       lastActive=inGalaxyMode;
+      stage.classList.toggle("album-ready",inGalaxyMode);
       photoCardEls.forEach(card=>card.tabIndex=inGalaxyMode?0:-1);
     }
-    // A shallow curved gallery keeps all prints selectable even on a phone.
-    const cols=Math.min(n,cam.isPortrait?3:Math.ceil(Math.sqrt(n*1.62)));
-    const rows=Math.ceil(n/cols);
-    const padTop=Math.max(cam.height<500?28:57,cam.height*.116);
-    const availH=cam.height-padTop-Math.max(75,cam.height*.13);
-    const gapX=Math.min(cam.width*.91/cols,cam.height*.34);
-    const gapY=availH/rows;
-    const cardWidth=compact.matches?92:116;
-    const printW=Math.min(gapX*.80,gapY*.542,cam.isPortrait?145:194);
+    if ((expanding || cam.scatter>0) && (!layout || layout.width!==stageWidth || layout.height!==stageHeight)){
+      layout=filmLayout(stageWidth,stageHeight,n);
+      layout.positions.forEach(({delay},i)=>photoCardEls[i].style.setProperty("--expose",delay+"s"));
+    }
+    // Once projected, let CSS handle developing the negatives without
+    // writing 15 transforms per frame while the reader looks at a still.
+    const settled=inGalaxyMode && cam.scatter>=.992;
+    if (settled && settledTarget===targetedIdx && layout===settledLayout) return;
+    settledTarget=settled?targetedIdx:null;
+    settledLayout=layout;
+    const positions=layout?.positions || cardScreenPos;
+    const printW=layout?.printW || 0;
+    const cardWidth=onTree ? (compact.matches?92:116) : printW;
     const sinP=Math.sin(cam.pitch),cosP=Math.cos(cam.pitch);
+    const seconds=-Math.log(Math.max(.00001,1-cam.scatter))/4;
     let best=-Infinity;
     for(let i=0;i<n;i++){
       const el=photoCardEls[i];
@@ -353,32 +389,32 @@
       const proj=1.04*cam.height/Math.max(.5,cam.camDist-rz);
       const tx=(.5+cam.offsetX*.5)*cam.width+Math.cos(a)*r*proj;
       const ty=.5*cam.height-(y*cosP-z*sinP-cam.camY)*proj;
-      const col=i%cols, row=Math.floor(i/cols);
-      const rowCount=Math.min(n-row*cols,cols);
-      const u=col-(rowCount-1)/2;
-      const v=row-(rows-1)/2;
-      const orbit=cam.userRotY*1.55;
-      const depth=Math.cos(u*.56+orbit+i*.025);
-      const drift=noMotion?0:Math.sin(cam.time*.85+i*6.9);
-      const gx=cam.width*.5+(u+.09*Math.sin(orbit+.51*v))*gapX;
-      const gy=padTop+availH*.5+(v+.049*drift+.07*depth+.11*cam.pitch*u)*gapY;
-      const px=lerp(tx,gx,sc), py=lerp(ty,gy,sc);
+      const {x:gx,y:gy,tilt:angle=0,side=0,row=0}=positions[i];
+      // Convert the engine's exponential scatter to elapsed seconds so each
+      // roll threads in from the opposite edge before the light reaches it.
+      const start=Math.min(row*.093,.5);
+      const sc=noMotion || cam.still ? Number(expanding) :
+        expanding ? smoothstep(start,.68+start,seconds) : smoothstep(0,1,cam.scatter);
+      const arc=Math.sin(sc*Math.PI);
+      const px=lerp(tx,gx,sc)+arc*side*stageWidth*.21;
+      const py=lerp(ty,gy,sc)-arc*stageHeight*.038;
       const isTarget=inGalaxyMode && targetedIdx===i;
-      const weight=lerp(1,Math.min(1.065,Math.max(.8,cam.zoom)),sc);
-      const diameter=Math.min(proj*(cam.isPortrait?.285:.243),cam.width*.083);
-      const w=lerp(diameter,printW*(.95+.057*depth),sc)*weight*(isTarget?1.105:1);
-      const tilt=lerp((i%2?1:-1)*5+Math.sin(a*3)*4,((i%2?1:-1)*3.8+drift*1.42+depth*2.4),sc);
-      const alpha=lerp(reveal*smoothstep(25.2+i*.13,26.55+i*.13,cam.time)*smoothstep(-.12,.55,Math.sin(a))*.94,.98,sc)*(focusedIdx===i?.13:1);
-      const clickable=(inGalaxyMode || (!stage.classList.contains("galaxy-mode") && cam.scatter<.025 && reveal>.96 && alpha>.7)) && alpha>.35;
+      const diameter=Math.min(proj*(cam.isPortrait ? .285 : .243),cam.width*.083);
+      const w=lerp(diameter,printW,sc);
+      const tilt=lerp((i%2?1:-1)*5+Math.sin(a*3)*4,angle,sc)+arc*side*9;
+      const alpha=lerp(reveal*smoothstep(25.2+i*.13,26.55+i*.13,cam.time)*smoothstep(-.12,.55,Math.sin(a))*.94,1,sc);
+      const clickable=(inGalaxyMode && sc>.92) || (!expanding && cam.scatter<.025 && reveal>.96 && alpha>.7);
+      const depth=1-Math.abs(i-(n-1)*.5)/n;
       el.style.transform="translate3d("+px.toFixed(2)+"px,"+py.toFixed(2)+"px,0) translate(-50%,-50%) rotate("+tilt.toFixed(1)+"deg) scale("+(w/cardWidth).toFixed(4)+")";
       el.style.opacity=alpha.toFixed(3);
       el.style.zIndex=String(Math.round(100+lerp(rz,depth,sc)*18+(isTarget?48:0)));
       el.style.pointerEvents=clickable?"auto":"none";
       el.style.cursor=clickable?"pointer":"default";
       if(depth>best){best=depth;frontmostIdx=i}
-      Object.assign(cardScreenPos[i],{x:px,y:py,halfW:w*.5,halfH:w*.73,rz:depth,alpha,visible:clickable && inGalaxyMode});
+      Object.assign(cardScreenPos[i],{x:px,y:py,halfW:w*.5,halfH:w*.54,rz:depth,alpha,visible:clickable && inGalaxyMode});
     }
   });
+
   /* ------------------------------------------------------------------------
      4. Spotlight Modal + Preload/Fade-In + Touch Swipe + 15th Finale Card
      ------------------------------------------------------------------------ */
@@ -403,6 +439,7 @@
     loader.decoding = "async";
     const reveal = () => {
       if (seq !== loadSeq) return;
+      spotlightImg.style.aspectRatio = loader.naturalWidth + "/" + loader.naturalHeight;
       spotlightImg.src = src;
       spotlightImg.alt = alt;
       requestAnimationFrame(() => {
@@ -419,7 +456,14 @@
         reveal();
       }
     };
-    loader.onerror = reveal;
+    loader.onerror = () => {
+      if(seq!==loadSeq) return;
+      if(src.startsWith("data:")) {
+        spotlightImg.removeAttribute("src");
+        spotlightImg.alt=alt;
+        spotlightImg.classList.remove("fading");
+      } else swapSpotlightImage(createArtDataUrl(DEFAULT_ART_SPECS[0],0),alt);
+    };
     loader.src = src;
   }
 
@@ -493,7 +537,9 @@
     stopFinaleTypewriter();
     if (finaleActive) setFinaleAtmosphere(false);
 
-    if(photoSpotlight.hidden) priorFocus=document.activeElement;
+    clearTimeout(acceptTimer);
+    const previous = focusedIdx;
+    if(photoSpotlight.hidden) priorFocus=photoCardEls[idx] || document.activeElement;
     focusedIdx = Math.max(0, Math.min(photos.length - 1, idx));
     const item = photos[focusedIdx];
     const isLast = focusedIdx === photos.length - 1;
@@ -501,20 +547,43 @@
     if (finaleCard) finaleCard.hidden = true;
     spotlightPolaroid.hidden = false;
     photoSpotlight.hidden = false;
-    btnSpotlightClose.focus({preventScroll:true});
+    photoSpotlight.classList.remove("reading");
+    photoSpotlight.setAttribute("aria-label","冬日相册");
+    if (!spotlightPolaroid.contains(document.activeElement)) btnSpotlightClose.focus({preventScroll:true});
+    const print = spotlightImg.parentElement;
+    if (!noMotion && previous !== focusedIdx && print.animate) {
+      print.getAnimations().forEach(a=>a.cancel());
+      // Lift the chosen frame out of its strip. Subsequent prints slide in
+      // from the direction of the swipe, without moving the navigation.
+      let dx = previous < focusedIdx ? 40 : -40, dy=12, scale=.94;
+      if(previous<0 && layout) {
+        const origin=layout.positions[focusedIdx];
+        const box=print.getBoundingClientRect();
+        dx=origin.x-box.x-box.width/2;
+        dy=origin.y-box.y-box.height/2;
+        scale=Math.min(.6,layout.printW/box.width);
+      }
+      print.animate([
+        { transform:"translate("+dx+"px,"+dy+"px) scale("+scale+") rotate("+(previous<0?-3:dx*.1)+"deg)",opacity:.5 },
+        { transform:"none",opacity:1 }
+      ], { duration:previous<0?570:410, easing:"cubic-bezier(.2,.8,.25,1)" });
+    }
 
-    swapSpotlightImage(item.src, item.label);
+    swapSpotlightImage(item.src, item.caption);
     if (spotlightDate) spotlightDate.textContent = item.date;
     if (spotlightNote) spotlightNote.textContent = item.caption;
     spotlightIndex.textContent = `${focusedIdx + 1} / ${photos.length}`;
 
-    // On the last photo (15 / 15), turn Next into a warm Epilogue trigger instead of plain loop
     btnPhotoPrev.disabled = focusedIdx === 0;
-    btnPhotoPrev.style.opacity = focusedIdx === 0 ? "0.35" : "1";
-    btnPhotoNext.classList.toggle("finale-next", isLast);
-    btnPhotoNext.textContent = isLast ? "读最后一封信" : "›";
-    btnPhotoNext.setAttribute("aria-label", isLast ? "查看收尾寄语" : "下一张");
-    if (btnFinaleTrigger) btnFinaleTrigger.hidden = true;
+    if (!isLast && document.activeElement===btnFinaleTrigger) btnSpotlightClose.focus({preventScroll:true});
+    btnFinaleTrigger.hidden=!isLast;
+    if (isLast && document.activeElement===btnPhotoNext) btnFinaleTrigger.focus({preventScroll:true});
+    btnPhotoNext.disabled = isLast;
+    btnFinaleTrigger.classList.toggle("last",isLast);
+    btnFinaleTrigger.textContent = signed ? "再读一次信" : "拆开这封信";
+    if (!spotlightPolaroid.contains(document.activeElement) || document.activeElement.disabled) {
+      (isLast ? btnFinaleTrigger : btnPhotoNext).focus({preventScroll:true});
+    }
 
     // Silently preload next & previous images in the background
     preloadPhotoAt(focusedIdx + 1);
@@ -536,13 +605,16 @@
   }
 
   function openFinaleCard() {
-    if (!finaleCard) return;
+    if (!finaleCard || !inGalaxyMode || finaleActive) return;
+    if (photoSpotlight.hidden) priorFocus=document.activeElement;
+    clearAim();
+    photoSpotlight.classList.add("reading");
+    photoSpotlight.setAttribute("aria-label","圣诞来信");
     stopFinaleTypewriter();
     spotlightPolaroid.hidden = true;
     finaleCard.hidden = false;
     photoSpotlight.hidden = false;
 
-    if (finaleEyebrow) finaleEyebrow.textContent = finaleConfig.eyebrow || "EPILOGUE · 冬日尾声";
     if (finaleTo) {
       finaleTo.textContent =
         typeof app.getRecipient === "function" ? app.getRecipient() : "To：亲爱的你";
@@ -563,7 +635,8 @@
         ? finaleConfig.lines
         : ["圣诞快乐，愿冬日与好运常伴。"];
 
-    finaleBody.innerHTML = "";
+    finaleBody.replaceChildren();
+    finaleBody.setAttribute("aria-label","轻点信纸可显示全文");
     const lineEls = lines.map(() => {
       const p = document.createElement("p");
       p.className = "finale-line";
@@ -591,18 +664,21 @@
         lineEls[i].textContent = lines[i];
       }
       if (finaleSign) finaleSign.classList.add("shown");
-      setTimeout(() => {
-        if (finaleAcceptWrap) finaleAcceptWrap.classList.add("revealed");
-        if (finaleActions) finaleActions.classList.add("revealed");
-        if (finaleCard) {
-          finaleCard.scrollTo({ top: finaleCard.scrollHeight, behavior: "smooth" });
-        }
-      }, 260);
+      finaleAcceptWrap.classList.add("revealed");
+      finaleActions.classList.add("revealed");
+      if (!manualScroll) finaleCard.scrollTo({ top: finaleCard.scrollHeight, behavior: "smooth" });
     }
 
-    finaleBody.onclick = (e) => {
-      e.stopPropagation();
-      if (!typingDone) finishTyping();
+    let manualScroll = noMotion || signed;
+    finaleCard.onscroll = () => {
+      if (finaleCard.scrollTop + 1 < lastScroll) manualScroll = true;
+      lastScroll = finaleCard.scrollTop;
+    };
+    let lastScroll = 0;
+    finaleCard.onclick = e => {
+      if (e.target.closest("button") || typingDone) return;
+      manualScroll = true;
+      finishTyping();
     };
 
     function typeNext() {
@@ -617,8 +693,9 @@
       el.textContent = text.slice(0, charIdx);
       el.appendChild(caret);
 
-      if (finaleCard && finaleCard.scrollHeight > finaleCard.clientHeight) {
-        finaleCard.scrollTop = finaleCard.scrollHeight;
+      if (!manualScroll && finaleCard.scrollHeight > finaleCard.clientHeight) {
+        const overflow=caret.getBoundingClientRect().bottom-finaleCard.getBoundingClientRect().bottom+42;
+        if (overflow>0) finaleCard.scrollTop+=overflow;
       }
 
       if (charIdx < text.length) {
@@ -633,17 +710,20 @@
     }
 
     if (finaleCard) finaleCard.scrollTop = 0;
-    if(noMotion)finishTyping();
-    else finaleTimer=setTimeout(typeNext,240);
+    if(noMotion || signed)finishTyping();
+    else finaleTimer=setTimeout(typeNext,700);
   }
 
   function closeSpotlight() {
     if (photoSpotlight.hidden && focusedIdx === -1 && !finaleActive) return;
     stopFinaleTypewriter();
     if (finaleActive) setFinaleAtmosphere(false);
+    clearTimeout(acceptTimer);
+    ++loadSeq;
     focusedIdx = -1;
     lastClosedAt = performance.now();
     photoSpotlight.hidden = true;
+    photoSpotlight.classList.remove("reading");
     if(priorFocus && priorFocus.isConnected && priorFocus!==document.body)priorFocus.focus({preventScroll:true});
     spotlightPolaroid.hidden = false;
     if (finaleCard) finaleCard.hidden = true;
@@ -654,14 +734,29 @@
     closeSpotlight();
   });
   spotlightBackdrop.addEventListener("click", closeSpotlight);
-  btnPhotoPrev.addEventListener("click", (e) => {
-    e.stopPropagation();
-    goPrev();
-  });
-  btnPhotoNext.addEventListener("click", (e) => {
-    e.stopPropagation();
-    goNext();
-  });
+  // Some touch browsers suppress the first synthetic click after a fling.
+  // Use the release itself for taps, preserving native keyboard/mouse clicks.
+  function onPageTurn(button,turn) {
+    let touch, lastTap=-Infinity;
+    button.addEventListener("pointerdown",e=>{
+      if(e.isPrimary && e.pointerType==="touch") touch=e;
+    });
+    button.addEventListener("pointercancel",()=>{touch=null});
+    button.addEventListener("pointerup",e=>{
+      if(touch?.pointerId!==e.pointerId) return;
+      const start=touch;
+      touch=null;
+      if (button.disabled || Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>14) return;
+      lastTap=performance.now();
+      turn();
+    });
+    button.addEventListener("click",e=>{
+      if(e.detail && performance.now()-lastTap<400) return;
+      turn();
+    });
+  }
+  onPageTurn(btnPhotoPrev,goPrev);
+  onPageTurn(btnPhotoNext,goNext);
   if (btnFinaleTrigger) {
     btnFinaleTrigger.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -677,7 +772,7 @@
   if (btnFinaleBack) {
     btnFinaleBack.addEventListener("click", (e) => {
       e.stopPropagation();
-      closeSpotlight();
+      app.setScatter(0);
     });
   }
   if (btnFinaleReplay) {
@@ -706,7 +801,8 @@
       );
 
       // Pause briefly (~950ms) so recipient savors the "✨ 已签收" glow, then return to Christmas Tree for the Grand Finale Show!
-      setTimeout(() => {
+      acceptTimer=setTimeout(() => {
+        signed=true;
         closeSpotlight();
         app.setScatter(0);
         if (typeof app.triggerWishBurst === "function") {
@@ -717,57 +813,19 @@
     });
   }
 
-  // Mobile Touch Swipe + Desktop Pointer Swipe (Left = Next/Finale, Right = Prev, Tap = Close)
-  let swipeStartX = 0;
-  let swipeStartY = 0;
-  let handledByTouch = false;
-
-  spotlightPolaroid.addEventListener(
-    "touchstart",
-    (e) => {
-      if (!e.touches.length) return;
-      handledByTouch = true;
-      swipeStartX = e.touches[0].clientX;
-      swipeStartY = e.touches[0].clientY;
-    },
-    { passive: true }
-  );
-
-  spotlightPolaroid.addEventListener(
-    "touchend",
-    (e) => {
-      setTimeout(()=>{handledByTouch=false;},300);
-      if (!e.changedTouches.length || (e.target && e.target.closest("button"))) return;
-      const dx = e.changedTouches[0].clientX - swipeStartX;
-      const dy = e.changedTouches[0].clientY - swipeStartY;
-      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) goNext();
-        else goPrev();
-      } else if (Math.hypot(dx, dy) < 12) {
-        closeSpotlight();
-      }
-      setTimeout(() => {
-        handledByTouch = false;
-      }, 280);
-    },
-    { passive: true }
-  );
-
-  spotlightPolaroid.addEventListener("pointerdown", (e) => {
-    if (handledByTouch || e.pointerType === "touch") return;
-    swipeStartX = e.clientX;
-    swipeStartY = e.clientY;
+  // A tap leaves the print on screen. The backdrop or × returns to the film.
+  let swipe=null;
+  spotlightPolaroid.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.target.closest("button")) return;
+    swipe={x:e.clientX, y:e.clientY};
+    spotlightPolaroid.setPointerCapture(e.pointerId);
   });
-  spotlightPolaroid.addEventListener("pointerup", (e) => {
-    if (handledByTouch || e.pointerType === "touch" || e.target.closest("button")) return;
-    const dx = e.clientX - swipeStartX;
-    const dy = e.clientY - swipeStartY;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-      if (dx < 0) goNext();
-      else goPrev();
-    } else if (Math.hypot(dx, dy) < 12) {
-      closeSpotlight();
-    }
+  spotlightPolaroid.addEventListener("pointercancel",()=>{swipe=null});
+  spotlightPolaroid.addEventListener("pointerup",e=>{
+    if(!e.isPrimary || !swipe) return;
+    const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y;
+    swipe=null;
+    if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)) dx<0?goNext():goPrev();
   });
 
   window.addEventListener("keydown", (e) => {
@@ -779,7 +837,7 @@
       return;
     }
     if(e.key==="Tab"){
-      const container=finaleActive ? finaleCard : spotlightPolaroid;
+      const container=photoSpotlight;
       const buttons=[...container.querySelectorAll("button:not([hidden]):not(:disabled)")].filter(b=>b.getClientRects().length);
       const idx=buttons.indexOf(document.activeElement);
       e.preventDefault();
@@ -787,6 +845,12 @@
       return;
     }
     if (e.key === "Escape") closeSpotlight();
+    else if (finaleActive && e.key===" " && !finaleSign.classList.contains("shown")) {
+      e.preventDefault();
+      finaleBody.click();
+    }
+    else if (finaleActive && e.key==="ArrowDown") finaleCard.scrollBy(0,66);
+    else if (finaleActive && e.key==="ArrowUp") finaleCard.scrollBy(0,-66);
     else if (!finaleActive) {
       if (e.key === "ArrowLeft") goPrev();
       else if (e.key === "ArrowRight") goNext();
@@ -836,5 +900,8 @@
     },
   };
 
+  window.addEventListener("noel:replay",()=>{
+    signed=false;
+  });
   app.redraw();
 })();

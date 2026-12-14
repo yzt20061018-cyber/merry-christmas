@@ -574,23 +574,6 @@ body {
     0 0 20px rgba(255, 124, 190, 0.58);
 }
 
-.polaroid-card.gesture-targeted .polaroid-pin {
-  background: radial-gradient(circle at 35% 35%, #ffffff, #ffd27d 70%);
-  box-shadow: 0 0 14px rgba(255, 214, 132, 0.95);
-}
-
-.polaroid-pin {
-  position: absolute;
-  top: -5px;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff5fa, #ff6fb2 70%);
-  box-shadow: 0 0 10px rgba(255, 120, 185, 0.85);
-}
-
 .polaroid-frame {
   width: 100%;
   aspect-ratio: 4 / 5;
@@ -606,18 +589,6 @@ body {
   object-position: center 22%;
   display: block;
   pointer-events: none;
-}
-
-.polaroid-caption {
-  margin-top: 6px;
-  font-family: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
-  font-size: 11px;
-  line-height: 1.2;
-  color: #4b2d3c;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* =========================================================
@@ -669,440 +640,12 @@ body {
   opacity: 0.28;
 }
 
-/* =========================================================
-   Tap-to-Focus Polaroid Memory Spotlight & Finale Easter Egg
-   ========================================================= */
-.photo-spotlight {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 35;
-  display: grid;
-  place-items: center;
-  animation: spotlight-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  touch-action: pan-y;
-}
-
-.photo-spotlight[hidden],
-.spotlight-polaroid[hidden],
-.finale-card[hidden],
-.finale-trigger-pill[hidden] {
-  display: none;
-}
-
-@keyframes spotlight-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.spotlight-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(3, 1, 6, 0.72);
-  backdrop-filter: blur(10px);
-}
-
-.spotlight-polaroid {
-  position: relative;
-  z-index: 2;
-  width: min(358px, calc(100vw - 40px));
-  padding: 13px 13px 15px;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #fffbfd 0%, #f8e6ef 100%);
-  border: 1px solid rgba(255, 198, 226, 0.85);
-  box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.82),
-    0 0 65px rgba(255, 108, 178, 0.32);
-  color: #3a1f2d;
-}
-
-.spotlight-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 5;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 224, 240, 0.55);
-  background: rgba(16, 10, 18, 0.78);
-  color: #fff6fa;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  backdrop-filter: blur(6px);
-}
-
-.spotlight-close:hover {
-  background: #e55297;
-}
-
-.spotlight-img-wrap {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  max-height: 58dvh;
-  border-radius: 5px;
-  overflow: hidden;
-  background: #140c14;
-}
-
-.spotlight-img-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  object-fit: contain;
-  display: block;
-  opacity: 1;
-  transform: scale(1);
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.spotlight-img-wrap img.fading {
-  opacity: 0;
-  transform: scale(0.985);
-}
-
-.spotlight-caption {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 0 6px;
-  text-align: center;
-}
-
-.spotlight-date {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10.5px;
-  color: #9a6480;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.spotlight-note {
-  font-family: "LXGW WenKai", "Noto Serif SC", "STKaiti", "KaiTi", serif;
-  font-size: 15.5px;
-  line-height: 1.5;
-  color: #3c1e2e;
-  letter-spacing: 0.05em;
-  min-height: 1.5em;
-}
-
-.spotlight-nav {
-  margin-top: 11px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(180, 110, 145, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.spotlight-nav-btn {
-  appearance: none;
-  border: 0;
-  background: rgba(185, 105, 145, 0.12);
-  color: #5b2e44;
-  font-size: 18px;
-  width: 34px;
-  height: 30px;
-  border-radius: 999px;
-  cursor: pointer;
-  line-height: 1;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.spotlight-nav-btn:hover {
-  background: #ff7eb8;
-  color: #ffffff;
-}
-
-.spotlight-nav-btn.finale-next {
-  width: auto;
-  padding: 0 12px;
-  font-size: 12px;
-  font-family: "LXGW WenKai", "Noto Serif SC", serif;
-  background: linear-gradient(135deg, #ff85bf, #e05396);
-  color: #fff9fc;
-  letter-spacing: 0.06em;
-}
-
-.spotlight-index {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: #7d4c64;
-  letter-spacing: 0.06em;
-}
-
-.finale-trigger-pill {
-  margin-top: 10px;
-  width: 100%;
-  border: 1px solid rgba(226, 95, 155, 0.35);
-  background: linear-gradient(135deg, rgba(255, 132, 192, 0.16), rgba(255, 212, 165, 0.2));
-  color: #6b2447;
-  font-family: "LXGW WenKai", "Noto Serif SC", serif;
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
-  padding: 8px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.25s ease, transform 0.2s ease;
-}
-
-.finale-trigger-pill:hover {
-  background: linear-gradient(135deg, rgba(255, 132, 192, 0.28), rgba(255, 212, 165, 0.34));
-  transform: translateY(-1px);
-}
-
-/* =========================================================
-   15th Photo Closing Typewriter Letter Card (Epilogue)
-   ========================================================= */
-.finale-card {
-  position: relative;
-  z-index: 3;
-  width: min(500px, calc(100vw - 32px));
-  max-height: min(86dvh, 760px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 195, 224, 0.25) transparent;
-  padding: 26px 26px 22px;
-  border-radius: 16px;
-  background: radial-gradient(
-    circle at 50% 0%,
-    rgba(52, 24, 46, 0.92) 0%,
-    rgba(16, 10, 20, 0.95) 68%,
-    rgba(10, 7, 14, 0.97) 100%
-  );
-  border: 1px solid rgba(255, 200, 224, 0.34);
-  box-shadow:
-    0 28px 90px rgba(0, 0, 0, 0.86),
-    0 0 70px rgba(255, 118, 182, 0.22),
-    inset 0 1px 0 rgba(255, 240, 248, 0.18);
-  color: #fff6fa;
-  text-align: center;
-  animation: spotlight-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.finale-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 210, 232, 0.24);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 235, 244, 0.8);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.finale-close:hover {
-  background: rgba(255, 118, 182, 0.3);
-  color: #ffffff;
-}
-
-.finale-star {
-  font-size: 18px;
-  color: #ffe2ad;
-  text-shadow: 0 0 16px rgba(255, 210, 140, 0.75);
-  margin-bottom: 8px;
-}
-
-.finale-eyebrow {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.22em;
-  color: rgba(255, 214, 234, 0.55);
-}
-
-.finale-to {
-  margin-top: 10px;
-  font-family: "LXGW WenKai", "Noto Serif SC", "STKaiti", serif;
-  font-weight: 400;
-  font-size: 21px;
-  letter-spacing: 0.1em;
-  color: #fff4f9;
-  text-shadow: 0 0 16px rgba(255, 175, 215, 0.38);
-}
-
-.finale-body {
-  margin-top: 16px;
-  min-height: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-  padding: 0 4px;
-  cursor: pointer;
-}
-
-.finale-line {
-  font-family: "LXGW WenKai", "Noto Serif SC", "Songti SC", "STSong", serif;
-  font-size: clamp(13.5px, 1.05vw, 15px);
-  line-height: 1.72;
-  letter-spacing: 0.055em;
-  color: rgba(255, 246, 250, 0.92);
-}
-
-.finale-caret {
-  display: inline-block;
-  width: 1.5px;
-  height: 1.05em;
-  margin-left: 2px;
-  vertical-align: -0.15em;
-  background: #ffe3b0;
-  box-shadow: 0 0 8px rgba(255, 215, 150, 0.8);
-  animation: caret-blink 0.85s steps(2, start) infinite;
-}
-
-.finale-sign {
-  margin-top: 18px;
-  font-family: "Great Vibes", "Segoe Script", cursive;
-  font-size: 26px;
-  color: #ffe8f2;
-  text-shadow: 0 0 18px rgba(255, 165, 212, 0.55);
-  opacity: 0;
-  transition: opacity 0.85s ease;
-}
-
-.finale-sign.shown {
-  opacity: 0.94;
-}
-
-.finale-accept-wrap {
-  margin-top: 20px;
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition:
-    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.finale-accept-wrap.revealed {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-.finale-accept-btn {
-  appearance: none;
-  width: 100%;
-  max-width: 290px;
-  padding: 11px 22px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 212, 170, 0.55);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 138, 196, 0.34) 0%,
-    rgba(255, 210, 152, 0.28) 100%
-  );
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.45),
-    0 0 24px rgba(255, 165, 210, 0.28);
-  color: #fff7fb;
-  font-family: "LXGW WenKai", "Noto Serif SC", serif;
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.35s ease,
-    border-color 0.35s ease,
-    box-shadow 0.35s ease;
-}
-
-.finale-accept-btn:hover {
-  transform: translateY(-1px) scale(1.02);
-  border-color: rgba(255, 228, 185, 0.85);
-  box-shadow:
-    0 10px 32px rgba(0, 0, 0, 0.52),
-    0 0 34px rgba(255, 185, 218, 0.48);
-}
-
-.finale-accept-btn.accepted {
-  border-color: rgba(255, 224, 168, 0.88);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 210, 148, 0.36) 0%,
-    rgba(255, 128, 190, 0.42) 100%
-  );
-  box-shadow:
-    0 0 38px rgba(255, 210, 150, 0.52),
-    0 0 65px rgba(255, 120, 188, 0.32);
-  color: #fffaf0;
-  letter-spacing: 0.08em;
-}
-
-.finale-actions {
-  margin-top: 14px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.8s ease 0.2s;
-}
-
-.finale-actions.revealed {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.finale-link-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 224, 238, 0.56);
-  font-family: "LXGW WenKai", "Noto Serif SC", serif;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  padding: 4px 8px;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.finale-link-btn:hover {
-  color: #fff6fa;
-}
-
-.finale-dot {
-  color: rgba(255, 214, 234, 0.3);
-  font-size: 12px;
-}
-
 @media (max-aspect-ratio:1/1), (max-width:820px){
-  .polaroid-card {
-    width: 92px;
-    padding: 5px 5px 17px;
-  }
-
-  .polaroid-caption {
-    font-size: 10px;
-    margin-top: 4px;
-  }
-
-  .whisper-hint {
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
-  }
+  .polaroid-card {width:92px}
 }
-
 
 @font-face{font-family:"Great Vibes";src:url("./fonts/Script.woff2") format("woff2");font-display:swap}
-@font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2?v=4") format("woff2");font-display:swap}
 :root{
   --hand:"LXGW WenKai","STKaiti","KaiTi","Kaiti SC",serif;
   --code-comment:#888292;
@@ -1178,23 +721,25 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
 .crowned:not(.galaxy-mode) #star-button{visibility:visible}
 .gift-hotspot:not(.active){visibility:hidden}
 #open-album,#return-tree{
-  position:absolute;left:50%;bottom:max(2.8dvh,env(safe-area-inset-bottom));z-index:16;
-  transform:translateX(-50%);font-size:clamp(12px,1.01vw,17px);letter-spacing:.15em;
-  padding:9px 14px;color:#f3d9e7;background:none;border:0;transition:opacity .85s;
+  position:absolute;z-index:16; font-size:clamp(14px,1.1vw,18px); letter-spacing:.095em;
+  padding:11px 14px;color:#f8d6e5;background:none;border:0;transition:opacity .85s;
   white-space:nowrap;text-shadow:0 0 8px #040102;
 }
-#open-album{opacity:0;visibility:hidden;pointer-events:none}
-.formed:not(.galaxy-mode) #open-album{visibility:visible;pointer-events:auto;opacity:.31}
-.stage.invitation:not(.galaxy-mode) #open-album,#open-album:hover,#open-album:focus-visible{opacity:.76}
-#return-tree{display:none}
-.galaxy-mode #return-tree{display:block;opacity:.77}
+#open-album{
+  left:50%;bottom:max(2.8dvh,env(safe-area-inset-bottom));transform:translateX(-50%);
+  opacity:0;visibility:hidden;pointer-events:none;
+}
+.formed:not(.galaxy-mode) #open-album{visibility:visible;pointer-events:auto;opacity:.82}
+.stage.invitation:not(.galaxy-mode) #open-album,#open-album:hover,#open-album:focus-visible{opacity:1}
+#return-tree{display:none;left:max(2vw,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+.galaxy-mode #return-tree{display:block;opacity:.85}
+.galaxy-mode .whisper-hint{display:none}
 .whisper-hint{bottom:max(3.7dvh,env(safe-area-inset-bottom));color:#ffdfc7;font-family:var(--hand);font-size:clamp(14px,1.16vw,20px)}
 .stage:has(.whisper-hint.visible) #open-album{display:none}
 .photo-stage.pendants .polaroid-card{
   border-radius:2px;box-shadow:0 0 28px #fbd9e16b,0 6px 19px #300e217a;
   padding:6px 6px 14px;background:#fff5f2;border:none;
 }
-.photo-stage.pendants .polaroid-pin,.photo-stage.pendants .polaroid-caption{display:none}
 .pendants .polaroid-frame{border-radius:0}
 .pendants .polaroid-frame img{filter:saturate(.78) contrast(.96)}
 @media(hover:hover){
@@ -1228,7 +773,7 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   .poem-line{font-size:min(4.48vw,1.98dvh);line-height:1.34}
   .top-orbs{top:max(9px,env(safe-area-inset-top));right:10px}
   .corner-orb,.music-orb.waiting,.music-orb.playing,.music-orb.muted,.gesture-orb.active{width:34px;height:34px}
-  #open-album,.whisper-hint{bottom:max(.37dvh,calc(env(safe-area-inset-bottom) - 8px));font-size:min(3.2vw,1.5dvh);padding:6px;letter-spacing:.065em}
+  #open-album,.whisper-hint{bottom:max(.37dvh,calc(env(safe-area-inset-bottom) - 8px));font-size:clamp(12px,1.65dvh,16px);padding:7px;letter-spacing:.065em}
   .whisper-hint{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -1243,27 +788,6 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   .stage.postcard:not(.galaxy-mode){background-image:url("./art/tree-tall.jpg")}
   .postcard #star-button{left:50%;top:26%}
 }
-.photo-stage:not(.pendants) .polaroid-card{background:#fff5e7;border-color:#f5d6b6;border-radius:2px;padding-bottom:9px}
-.photo-stage:not(.pendants) .polaroid-pin{background:radial-gradient(circle at 35% 35%,#fff6e3,#eeab5e 73%);box-shadow:0 0 10px #ffc88e}
-.photo-stage:not(.pendants) .polaroid-caption{font:13px/1.14 var(--hand);color:#63392b}
-.photo-stage:not(.pendants) .polaroid-frame{border-radius:0}
-.spotlight-polaroid{background:#fff7e9;border-radius:4px;max-height:95dvh;overflow-y:auto}
-.spotlight-img-wrap{background:#1b1523;max-height:min(58dvh,calc(95dvh - 168px))}
-.spotlight-index,.spotlight-date,.spotlight-note{font-family:var(--hand);color:#613926}
-.spotlight-nav-btn{font-size:25px;width:42px;height:36px;background:#f1e4d4;color:#754036}
-.spotlight-nav-btn.finale-next{background:#833046;color:#fff8ec;font-size:14px}
-.finale-card{background:linear-gradient(170deg,#28203c,#080e23);border:1px solid #b28b67;border-radius:5px}
-.finale-eyebrow,.finale-line,.finale-to,.finale-accept-btn{font-family:var(--hand)}
-.finale-line{font-size:clamp(15px,1.25vw,19px)}
-.finale-sign{color:#ffe0a7}
-.finale-link-btn{color:#ffdfbc}
-.finale-accept-wrap:not(.revealed),.finale-actions:not(.revealed){visibility:hidden}
-@media(max-height:500px){
-  .spotlight-polaroid{width:min(80vw,470px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:12px}
-  .spotlight-img-wrap{grid-row:1/3;max-height:80dvh}
-  .spotlight-caption{align-self:center}
-}
-
 @media(max-aspect-ratio:10799/10000){
   .code-window{
     overflow:hidden;
@@ -1291,4 +815,186 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   .greeting-panel{top:24%}
   .poem-line{font-size:3.4dvh}
   .greeting-to{font-size:4.1dvh}
+}
+
+/* Backlight, film stock and the handwritten comment from the letter. */
+#darkroom {
+  position:absolute; inset:0; pointer-events:none; z-index:5;
+  visibility:hidden; opacity:0; transition:opacity .52s, visibility .52s;
+  background:radial-gradient(ellipse at center, #2a100560, #15090968 55%, #0503039c);
+}
+.galaxy-mode #darkroom {visibility:visible;opacity:1}
+#memory-line,#memory-hint {
+  position:absolute; width:100%; text-align:center; font:clamp(14px,2.2dvh,24px)/1.5 var(--hand);
+  letter-spacing:.1em; color:#ffe9df; text-shadow:0 1px 7px black;
+}
+#memory-line {top:6.4%;transform:translateY(-50%)}
+#memory-line span {display:inline-block;white-space:nowrap}
+.galaxy-mode #memory-line span {animation:remember .96s .22s steps(10) both}
+#memory-line span::after {
+  content:""; display:inline-block; height:1em; width:1px; background:#ffccde;
+  vertical-align:-.12em; margin-left:3px; animation:caret-blink 1.14s steps(1) infinite;
+}
+@keyframes remember {from{clip-path:inset(0 100% 0 0)} to{clip-path:inset(0)}}
+#memory-hint {bottom:max(3dvh,env(safe-area-inset-bottom)); color:#dec4cf; font-size:clamp(13px,1.74dvh,18px)}
+.galaxy-mode #memory-hint {animation:darken .8s 2.1s both}
+.photo-stage:not(.pendants) .polaroid-card {
+  --film:#160f0d;
+  width:var(--frame-width); aspect-ratio:1/1.075; padding:0; border-radius:0;
+  background:var(--film);border:none; box-shadow:inset 0 1px #dfa56b77,inset 0 -1px #e8ae6557;
+}
+.photo-stage:not(.pendants) .polaroid-card::before,
+.photo-stage:not(.pendants) .polaroid-card::after {
+  content:""; position:absolute; inset:2.7% 0 auto; height:4.1%;
+  background:linear-gradient(90deg,transparent 26%,#ffe1b381 27% 73%,transparent 74%) 0 0/10% 100%;
+}
+.photo-stage:not(.pendants) .polaroid-card::after {top:auto;bottom:2.7%}
+.photo-stage:not(.pendants) .polaroid-frame {
+  position:absolute; inset:9.5% 3%; width:auto; aspect-ratio:auto; border-radius:2px;
+  transition:transform .4s cubic-bezier(.22,.82,.22,1),box-shadow .32s;
+  background:#331d15;
+}
+.photo-stage:not(.pendants) img {object-position:center var(--crop,32%)}
+.photo-stage:not(.pendants) .film-number {
+  position:absolute; bottom:1%; left:3%; z-index:1; padding:0 .36em;
+  font:calc(var(--frame-width)*.065)/1.24 Consolas,monospace;letter-spacing:.09em;
+  background:var(--film);color:#e3a469;
+}
+.pendants .film-number {display:none}
+.galaxy-mode .photo-stage:not(.pendants) .polaroid-frame img {
+  animation:develop .86s calc(.46s + var(--expose)) both;
+}
+.galaxy-mode .photo-stage:not(.pendants) .polaroid-frame::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 18%,#ffae5aab 48%,#fff4d197 54%,transparent 80%);
+  animation:exposure .8s calc(.42s + var(--expose)) both;
+}
+@keyframes develop {
+  0% {filter:sepia(1) brightness(.14);opacity:.21}
+  44% {filter:sepia(.85) brightness(1.21);opacity:.94}
+  100% {filter:none;opacity:1}
+}
+@keyframes exposure {from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+.photo-stage:not(.pendants) .polaroid-card:is(:focus-visible,.gesture-targeted) .polaroid-frame {
+  box-shadow:0 0 0 2px #ffce8c, 0 0 26px #f7a5567a;
+}
+@media(hover:hover){
+  .photo-stage:not(.pendants) .polaroid-card:hover {z-index:450!important}
+  .photo-stage:not(.pendants) .polaroid-card:hover .polaroid-frame {
+    transform:scale(1.115) rotate(1.3deg);
+    box-shadow:0 0 0 2px #ffdda6,0 4px 26px #050302;
+  }
+}
+@media(max-aspect-ratio: .86) {
+  #memory-line {top:max(8.8dvh,calc(env(safe-area-inset-top) + 27px))}
+  #memory-hint {bottom:max(2.9dvh,env(safe-area-inset-bottom))}
+}
+@media(max-height:520px) and (min-aspect-ratio:1.15){
+  #memory-hint{font-size:12px;bottom:1dvh}
+  #memory-line{font-size:13px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .galaxy-mode .photo-stage:not(.pendants) .polaroid-frame::after {display:none}
+}
+/* A single, uncropped print with the original handwritten caption. */
+.photo-spotlight {
+  position:absolute; inset:0; z-index:35; display:grid; place-items:center;
+  touch-action:pan-y; cursor:default;
+}
+.spotlight-backdrop {position:absolute; inset:0; background:#08040deb; animation:darken .32s both}
+@keyframes darken {from {opacity:0} to {opacity:1}}
+.stage:has(.photo-spotlight:not([hidden])) :is(#memory-line,#memory-hint,#return-tree,.top-orbs){visibility:hidden}
+.photo-spotlight:not(.reading) .spotlight-backdrop {backdrop-filter:blur(5px)}
+.spotlight-polaroid {
+  --photo-height:min(68dvh,calc(100dvh - 226px));
+  z-index:1; position:relative; touch-action:none; display:grid; justify-items:center; align-items:center;
+  animation:darken .28s both; width:min(88vw, max(330px, 56dvh)); grid-template-rows:calc(var(--photo-height) + min(11dvh,92px) + 18px) auto 44px;
+}
+.spotlight-img-wrap {
+  background:#fff6e8; color:#512c30; padding:clamp(7px,1.24dvh,14px);
+  box-shadow:0 12px 65px #000a; display:grid; justify-items:center;
+  width:fit-content; max-width:100%; min-width:min(100%,255px);
+}
+#spotlight-img {
+  display:block; height:auto; width:auto; max-width:100%; max-height:var(--photo-height);
+  object-fit:contain; transition:opacity .22s;
+}
+#spotlight-img.fading {opacity:.12}
+.spotlight-caption {text-align:center;padding:1.55dvh 0 .64dvh; font-family:var(--hand); width:100%}
+.spotlight-date {font:clamp(11px,1.35dvh,15px)/1.4 Georgia,serif; letter-spacing:.18em; color:#975853}
+.spotlight-note {font-size:clamp(14px,min(3.9vw,2.1dvh),21px); margin-top:.45dvh;line-height:1.45}
+.spotlight-close, .finale-close {
+  position:fixed; top:max(11px,env(safe-area-inset-top)); right:max(13px,env(safe-area-inset-right));
+  font:28px/1 var(--hand); width:44px; height:44px; z-index:4;
+  color:#fff4e9; background:none; border:0;
+}
+.spotlight-nav {display:flex;align-items:center;gap:14px; margin-top:1.6dvh}
+.spotlight-nav button, #btn-finale-trigger {
+  border:0; background:none; color:#ffefe7; height:44px; min-width:48px;
+  font:32px/1 var(--hand);
+}
+.spotlight-nav button:disabled {opacity:.25; cursor:default}
+.spotlight-nav button:disabled:last-child {visibility:hidden}
+#spotlight-index {font:15px Georgia,serif; letter-spacing:.16em;color:#ead3d0;min-width:74px;text-align:center}
+#btn-finale-trigger {color:#ffd7a9; font-size:16px; letter-spacing:.12em; padding:0 14px}
+#btn-finale-trigger::before {content:"✉";font:19px Georgia,serif;vertical-align:-.03em;margin-right:9px}
+#btn-finale-trigger.last {color:#ffddae; text-shadow:0 0 18px #ff9863; font-size:18px}
+#btn-finale-trigger:hover, .spotlight-nav button:enabled:hover {color:white}
+@media(max-height:520px) and (min-aspect-ratio:1.15){
+  .spotlight-polaroid {
+    --photo-height:calc(90dvh - 75px); width:min(81vw,580px);
+    grid-template-columns:58% 42%; grid-template-rows:1fr 1fr;
+  }
+  .spotlight-img-wrap {grid-row:1/3; padding:6px; min-width:0}
+  .spotlight-nav {align-self:end; gap:1px}
+  #btn-finale-trigger {align-self:start;font-size:14px}
+  .spotlight-note {font-size:12px}
+}
+
+/* The letter unfolds on the same paper as the photographs. */
+.finale-card {
+  position:relative; z-index:2; width:min(91vw,660px); height:min(86dvh,790px);
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  scrollbar-color:#c79c88 transparent; touch-action:pan-y;
+  background:linear-gradient(106deg,#f6e6d4,#fff7e9 37%,#fff5e4 79%,#f9e5d0);
+  color:#452633; padding:clamp(23px,4.5dvh,48px) clamp(22px,5.8vw,58px) 26px;
+  box-shadow:0 15px 65px #040102c4; font-family:var(--hand);
+  animation:unfold .73s .05s cubic-bezier(.18,.72,.22,1) both;
+}
+@keyframes unfold {
+  0% {opacity:0;transform:translateY(14dvh) scale(.2) rotate(-6deg)}
+  55% {opacity:1}
+  100% {opacity:1;transform:none}
+}
+.finale-card header {display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8dvh}
+.finale-to {font-weight:400; color:#8c2840; letter-spacing:.045em; font-size:clamp(21px,3dvh,28px);overflow-wrap:anywhere}
+.postmark {width:clamp(82px,22%,112px); flex:none; transform:rotate(-11deg);color:#aa4443;opacity:.83}
+.finale-line {font-size:clamp(16px,2.08dvh,19px); letter-spacing:.045em; line-height:1.85; overflow-wrap:anywhere}
+.finale-line:not(:empty) + .finale-line:not(:empty) {margin-top:.58em}
+.finale-caret {display:inline-block;width:1px;height:1em;vertical-align:-.08em;background:#b3334a;animation:caret-blink .85s steps(1) infinite}
+.finale-sign {visibility:hidden;height:0;text-align:right;color:#8c2840;font:clamp(25px,3.7dvh,40px)/1.3 "Great Vibes",cursive}
+.finale-sign.shown {visibility:visible;height:auto;margin-top:.65em}
+.finale-actions, .finale-accept-wrap {display:none;text-align:center}
+.finale-actions.revealed,.finale-accept-wrap.revealed {display:block; margin-top:16px}
+.finale-accept-btn {
+  font:17px/1.4 var(--hand);color:#92273b; background:none; letter-spacing:.08em; padding:9px 18px;
+  border:1px solid currentColor; outline:1px solid #92273b93; outline-offset:3px;
+}
+.finale-accept-btn.accepted {color:#fff4e9;background:#96293d;transform:rotate(-3deg);transition:transform .3s}
+.finale-link-btn,.finale-dot {font-size:14px;border:0;background:none;color:#794b48;padding:10px 6px}
+.finale-card button:focus-visible {outline-color:#883745}
+.photo-spotlight:not(.reading) .finale-close {display:none}
+@media(max-width:600px){
+  .finale-card {width:92vw;height:min(86dvh,calc(100dvh - 75px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+  .finale-line {letter-spacing:.02em}
+  .spotlight-polaroid {--photo-height:calc(100dvh - 252px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .photo-spotlight {padding-top:calc(35px + env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
+  .spotlight-close,.finale-close {top:max(1px, env(safe-area-inset-top));right:7px}
+}
+@media(max-height:520px) and (min-aspect-ratio:1.15){
+  .photo-spotlight {padding:0}
+  .finale-card {width:min(80vw,660px)}
+  .finale-close {top:0;right:0}
+  .spotlight-polaroid {--photo-height:calc(90dvh - 75px)}
 }

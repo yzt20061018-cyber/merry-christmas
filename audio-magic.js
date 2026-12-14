@@ -355,6 +355,7 @@
     });
   });
   window.addEventListener("noel:grand-finale", () => {
+    if (quiet) return;
     grandFinaleEndAt = performance.now() + 9500;
 
     // Choreographed luxury champagne-gold & sakura-pink starburst fireworks framing the tree
@@ -380,7 +381,7 @@
 
     shots.forEach((s) => {
       schedule(() => {
-        spawnFirework(cw * s.x, ch * s.y);
+        if(!app.isGalaxy())spawnFirework(cw * s.x, ch * s.y);
       }, s.t);
     });
 

@@ -52,7 +52,7 @@ window.NOEL_CONFIG = {
 
   // 6. 翻完第 15 张后的专属收尾彩蛋寄语（支持打字机逐字浮现，请自由改成你想说的话）
   finale: {
-    eyebrow: "EPILOGUE · 冬日尾声",
+    albumNote: "照片我挑了很久。",
     lines: [
       "很高兴这些年有你陪着我。",
       "照片我挑了很久。",
