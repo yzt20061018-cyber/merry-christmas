@@ -8,6 +8,8 @@ window.snowPostcard=function(greeting) {
   stage.classList.remove("warming");
   stage.classList.add("postcard","formed","written","crowned");
   stage.querySelectorAll(".greeting-title,.greeting-to,.poem-line").forEach(el=>el.classList.add("revealed"));
+  const lines=document.querySelectorAll(".code-row:not(.blank)");
+  lines.forEach(row=>row.classList.add("visible"));
   document.getElementById("scene-canvas").hidden=true;
   const redraw=()=>{
     const aspect=innerWidth/innerHeight;

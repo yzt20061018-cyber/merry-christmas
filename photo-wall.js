@@ -238,7 +238,7 @@
   let inGalaxyMode = false;
   let lastClosedAt = 0;
   let loadSeq = 0;
-  document.querySelector("#memory-line span").textContent = (finaleConfig.albumNote || "有一封信，写给你。");
+  document.querySelector("#memory-line span").textContent = "// " + (finaleConfig.albumNote || "有一封信，写给你。");
   let finaleTimer = null;
   let acceptTimer = null;
   let signed = false;
