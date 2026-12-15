@@ -645,7 +645,7 @@ body {
 }
 
 @font-face{font-family:"Great Vibes";src:url("./fonts/Script.woff2") format("woff2");font-display:swap}
-@font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2?v=4") format("woff2");font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2?v=5") format("woff2");font-display:swap}
 :root{
   --hand:"LXGW WenKai","STKaiti","KaiTi","Kaiti SC",serif;
   --code-comment:#888292;
@@ -830,7 +830,7 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
 }
 #memory-line {top:6.4%;transform:translateY(-50%)}
 #memory-line span {display:inline-block;white-space:nowrap}
-.galaxy-mode #memory-line span {animation:remember .96s .22s steps(10) both}
+.galaxy-mode #memory-line span {animation:remember 1.65s .22s steps(26) both}
 #memory-line span::after {
   content:""; display:inline-block; height:1em; width:1px; background:#ffccde;
   vertical-align:-.12em; margin-left:3px; animation:caret-blink 1.14s steps(1) infinite;
@@ -886,12 +886,12 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   }
 }
 @media(max-aspect-ratio: .86) {
-  #memory-line {top:max(8.8dvh,calc(env(safe-area-inset-top) + 27px))}
+  #memory-line {top:max(9dvh,calc(env(safe-area-inset-top) + 29px));font-size:min(3.8vw,2.35dvh);letter-spacing:.025em}
   #memory-hint {bottom:max(2.9dvh,env(safe-area-inset-bottom))}
 }
 @media(max-height:520px) and (min-aspect-ratio:1.15){
   #memory-hint{font-size:12px;bottom:1dvh}
-  #memory-line{font-size:13px}
+  #memory-line{font-size:min(13px,2.32vw);letter-spacing:.025em}
 }
 
 @media(prefers-reduced-motion:reduce){
