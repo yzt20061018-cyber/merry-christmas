@@ -1,9 +1,4 @@
-/* ==========================================================================
-   intro-splash.js — Poetic Golden 4-Point Diamond Stardust Opening Curtain
-   Matches the hushed black-and-gold stardust astroid silhouette;
-   clicking/tapping anywhere disperses the gold dust, starts BGM & begins noel.js.
-   ========================================================================== */
-
+// The opening poem and the scene share the same snowfall.
 (() => {
   "use strict";
 
@@ -51,152 +46,23 @@
   window.addEventListener("resize", resize);
   resize();
 
-  /* ------------------------------------------------------------------------
-     Generate ~3,800 Micro-Fine Golden Stardust Grains inside a 4-Point Astroid
-     Silhouette (Curved Diamond Star Cloud with Organic Flowing Filaments)
-     ------------------------------------------------------------------------ */
-  const isCompact = Math.min(window.innerWidth, window.innerHeight) < 620;
-  const COUNT = isCompact ? 1700 : 2950;
-
-  let seed = 20261209;
-  function rand() {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-
-  const particles = [];
-  for (let i = 0; i < COUNT; i++) {
-    // Rejection-sample inside a concave 4-point astroid star: |u|^p + |v|^p <= 1
-    let u = 0, v = 0, d = 2;
-    const pExp = 0.64;
-    for (let tries = 0; tries < 20; tries++) {
-      u = (rand() - 0.5) * 2.0;
-      v = (rand() - 0.5) * 2.0;
-      d = Math.pow(Math.abs(u), pExp) + Math.pow(Math.abs(v), pExp);
-      if (d <= 1.0) break;
-    }
-    if (d > 1.0) {
-      const s = 0.72 / Math.max(0.001, d);
-      u *= s;
-      v *= s;
-      d = Math.pow(Math.abs(u), pExp) + Math.pow(Math.abs(v), pExp);
-    }
-
-    // Subtle S-curve organic wisp along vertical spine (just like the reference's upper curl!)
-    const wisp = Math.sin(v * 3.1) * 0.065 * (1.0 - Math.abs(u) * 0.5);
-    u += wisp;
-
-    // Subtle layered golden-amber tone variation
-    const edgeFade = Math.pow(Math.max(0, 1.0 - d), 0.72);
-    const brightCore = rand() < 0.14;
-    const r = brightCore ? 255 : 210 + Math.floor(rand() * 42);
-    const g = brightCore ? 236 : 158 + Math.floor(rand() * 48);
-    const b = brightCore ? 192 : 82 + Math.floor(rand() * 42);
-
-    const outAng = Math.atan2(v, u) + (rand() - 0.5) * 0.55;
-    particles.push({
-      u,
-      v,
-      r,
-      g,
-      b,
-      baseAlpha: (0.23 + 0.57 * edgeFade) * (brightCore ? 1.4 : 0.92),
-      size: brightCore ? 1.2 + rand() * 1.0 : 0.82 + rand() * 1.07,
-      phase: rand() * Math.PI * 2,
-      driftSpd: 0.35 + rand() * 0.65,
-      swirlR: 0.006 + rand() * 0.014,
-      burstVx: Math.cos(outAng) * (0.45 + rand() * 1.45),
-      burstVy: Math.sin(outAng) * (0.45 + rand() * 1.45),
-    });
-  }
-
-  // Two thin streams curl around the original star of dust.
-  const dust=[];
-  for(let i=0;i<(isCompact?1160:1820);i++){
-    const v=rand()*2-1;
-    dust.push({v,offset:(rand()+rand()+rand()-1.5)*.076,phase:rand()*6.283,size:rand(),side:i%2?-1:1});
-  }
-  let running = true;
-  let leaving = false;
-  let leaveStart = 0;
-
+  let running=true, leaving=false;
   function renderSplash(now) {
     if (!running) return;
-    const t = now * 0.001;
-    let disperse = 0;
-    if (leaving) {
-      disperse = Math.min(1, (now - leaveStart) / 1050);
-    }
-    const dispEase = disperse * disperse;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
-
-    // Tall graceful 4-point star-diamond scale matching the reference proportions
-    const minDim = Math.min(cw, ch);
-    const rx = cw < ch ? cw * 0.48 : minDim * 0.46;
-    const ry = cw < ch ? ch * 0.34 : minDim * 0.456;
-    const cx = cw * 0.5;
-    const cy = ch * 0.505;
-
-    // Whisper-soft warm amber ambient glow at the heart of the diamond
-    const glowR = Math.max(rx, ry) * (0.72 + dispEase * 0.35);
-    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
-    const glowA = 0.075 * (1.0 - dispEase);
-    grad.addColorStop(0, `rgba(225, 168, 86, ${glowA.toFixed(4)})`);
-    grad.addColorStop(0.5, `rgba(165, 110, 48, ${(glowA * 0.38).toFixed(4)})`);
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Draw 3,800 fine golden stardust grains with gentle alive shimmer
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      const swX = Math.cos(t * p.driftSpd + p.phase) * p.swirlR;
-      const swY = Math.sin(t * p.driftSpd * 0.85 + p.phase) * p.swirlR;
-
-      const x = cx + (p.u + swX) * rx + p.burstVx * dispEase * minDim * 0.38;
-      const y = cy + (p.v + swY) * ry + p.burstVy * dispEase * minDim * 0.38;
-
-      const tw = 0.62 + 0.38 * Math.sin(t * 2.1 + p.phase * 2.0);
-      const a = p.baseAlpha * tw * (1.0 - dispEase * 0.92);
-      if (a <= 0.01) continue;
-
-      ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${a.toFixed(3)})`;
-      ctx.fillRect(x, y, p.size, p.size);
-    }
-
-    ctx.globalCompositeOperation="lighter";
-    for(const p of dust){
-      const v=p.v,u=p.side*(.77*Math.pow(1-Math.abs(v)**.67,1.5)+p.offset);
-      const wave=Math.sin(t*.42+4.4*v)*.04;
-      const x=cx+rx*(u+wave)+u*dispEase*minDim*.9;
-      const y=cy+ry*(v+.015*Math.cos(t*.54+p.phase))*(1+dispEase);
-      const light=(.46+.44*Math.sin(p.phase+t*1.34))*(1-dispEase);
-      const size=p.size*1.25+.55;
-      ctx.globalAlpha=light;
-      ctx.fillStyle=p.size>.84?"#ffebbc":"#dc9f43";
-      ctx.fillRect(x,y,size,size);
-      if(p.size>.987) {
-        ctx.globalAlpha=light*.77;
-        ctx.fillRect(x-3,y,8,.75);ctx.fillRect(x,y-5,.75,11);
-      }
-    }
-    ctx.globalAlpha=1;
-    ctx.globalCompositeOperation="source-over";
-    if (!reduce)requestAnimationFrame(renderSplash);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cw,ch);
+    window.NoelSnow.opening(ctx,cw,ch,reduce ? 0 : now/1000,leaving);
+    if(!reduce)requestAnimationFrame(renderSplash);
   }
-
   requestAnimationFrame(renderSplash);
 
   /* ------------------------------------------------------------------------
-     Click / Tap Anywhere -> Unlock BGM + Disperse Gold Stardust + Start Tree
+     Click / Tap Anywhere -> Unlock music and begin the snowfall
      ------------------------------------------------------------------------ */
   function enterExperience(e) {
     if (leaving) return;
     if (e) e.stopPropagation();
     leaving = true;
-    leaveStart = performance.now();
     splash.classList.add("leaving");
 
     // Music starts with the tap. Only the hand icon may request camera access.
@@ -205,7 +71,7 @@
     }
     stage.removeAttribute("inert");
 
-    // 2. Begin noel.js & 3D gift opening choreography right as gold dust opens up
+    // Crossfade from the poem into the first flakes.
     setTimeout(() => {
       if (window.NoelApp && typeof window.NoelApp.startExperience === "function") {
         window.NoelApp.startExperience();

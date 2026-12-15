@@ -1,13 +1,6 @@
 :root {
   --bg-night: #000000;
   --text-pure: #fff8fb;
-  --code-file: #c7ccd6;
-  --code-line-num: rgba(255, 255, 255, 0.28);
-  --code-comment: #767b87;
-  --code-keyword: #df82a1;
-  --code-ident: #d4d9e2;
-  --code-string: #9ec5a2;
-  --code-punct: #9ea5b3;
 }
 
 *,
@@ -34,7 +27,7 @@ body {
 }
 
 /* =========================================================
-   Opening Splash Screen — Golden Stardust Diamond & Poem
+   Opening Splash Screen — Snow & Poem
    ========================================================= */
 .intro-splash {
   position: fixed;
@@ -395,122 +388,6 @@ body {
   }
 }
 
-/* =========================================================
-   Left / Top-Left: Frameless noel.js Code Choreography
-   ========================================================= */
-.code-panel {
-  position: absolute;
-  left: clamp(22px, 3.2vw, 56px);
-  top: clamp(32px, 11.5vh, 128px);
-  z-index: 10;
-  width: clamp(235px, 24vw, 340px);
-  pointer-events: none;
-  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
-  transition: opacity 0.6s ease;
-}
-
-.code-tab {
-  display: flex;
-  align-items: center;
-  padding-bottom: 10px;
-}
-
-.code-filename {
-  font-size: clamp(13px, 1.15vw, 17px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: var(--code-file);
-}
-
-.code-divider {
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.08) 72%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  margin-bottom: clamp(14px, 2.2vh, 24px);
-}
-
-.code-lines {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(4px, 0.85vh, 10px);
-}
-
-.code-row {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  min-height: 1.45em;
-  padding-left: 10px;
-  font-size: clamp(11.5px, 1.02vw, 15px);
-  line-height: 1.45;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.code-row.visible {
-  opacity: 1;
-}
-
-.code-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 2px;
-  bottom: 2px;
-  width: 1.5px;
-  background: rgba(255, 245, 250, 0.85);
-  box-shadow: 0 0 8px rgba(255, 165, 210, 0.65);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.code-row.active::before {
-  opacity: 1;
-}
-
-.line-num {
-  width: 24px;
-  flex: 0 0 24px;
-  text-align: right;
-  margin-right: 14px;
-  color: var(--code-line-num);
-  font-size: 0.86em;
-  font-variant-numeric: tabular-nums;
-}
-
-.code-row.active .line-num {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.line-content {
-  white-space: pre;
-  color: var(--code-ident);
-  text-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
-}
-
-.tok-comment { color: var(--code-comment); }
-.tok-keyword { color: var(--code-keyword); }
-.tok-ident   { color: var(--code-ident); }
-.tok-string  { color: var(--code-string); }
-.tok-punct   { color: var(--code-punct); }
-
-.caret {
-  display: inline-block;
-  width: 1.5px;
-  height: 1.08em;
-  margin-left: 1px;
-  vertical-align: -0.15em;
-  background: rgba(255, 244, 249, 0.9);
-  box-shadow: 0 0 6px rgba(255, 160, 205, 0.6);
-  animation: caret-blink 0.9s steps(2, start) infinite;
-}
-
 @keyframes caret-blink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
@@ -527,7 +404,6 @@ body {
   overflow: hidden;
 }
 
-.stage.galaxy-mode .code-panel,
 .stage.galaxy-mode .greeting-panel {
   opacity: 0;
 }
@@ -648,20 +524,15 @@ body {
 @font-face{font-family:"LXGW WenKai";src:url("./fonts/Winter.woff2?v=4") format("woff2");font-display:swap}
 :root{
   --hand:"LXGW WenKai","STKaiti","KaiTi","Kaiti SC",serif;
-  --code-comment:#888292;
-  --code-string:#a4dec5;
-  --code-keyword:#f290b5;
-  --code-ident:#e2e0ee;
-  --code-punct:#aba8bf;
 }
 [hidden]{display:none!important}
 button{font-family:var(--hand);cursor:pointer}
 button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outline-offset:4px}
-#source-dust{position:absolute;inset:0;width:100%;height:100%;z-index:14;pointer-events:none}
-.intro-splash{background:black}
+#snowfall{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.intro-splash{background:radial-gradient(ellipse at 46% 24%,#0b1526,#000107 81%)}
 .splash-line,.splash-hint{font-family:var(--hand);font-weight:400}
-.splash-line{font-size:clamp(18px,min(2.14vw,3.24vh),40px);text-shadow:0 2px 5px #12080a,0 0 24px #ffd9a463}
-.splash-hint{color:#ffe3b8;letter-spacing:.32em;font-size:clamp(13px,1.09vw,17px)}
+.splash-line{font-size:clamp(18px,min(2.14vw,3.24vh),40px);text-shadow:0 2px 5px #12080a,0 0 24px #aecfff69}
+.splash-hint{color:#d2dfef;letter-spacing:.32em;font-size:clamp(13px,1.09vw,17px)}
 .splash-content{padding:0}
 .splash-quote{gap:2.1dvh}
 .splash-hint{margin-top:14dvh}
@@ -674,31 +545,15 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
 .music-orb.muted{opacity:.6}
 .gesture-orb[aria-busy=true]{animation:caret-blink 1s infinite}
 .top-orbs:hover,.top-orbs:focus-within,.top-orbs:has(.active){opacity:1}
-.stage.writing .top-orbs:not(:hover):not(:focus-within){opacity:.29}
-.code-panel{top:17%;left:4.1%;width:26.4%;font-family:Consolas,"SFMono-Regular",Menlo,"Liberation Mono",monospace;letter-spacing:.002em}
-.code-tab{padding-bottom:1.24vh}
-.code-filename{font-size:clamp(11px,min(1.16vw,1.95vh),23px);color:#d7cfda}
-.code-divider{width:88%;margin-bottom:2.12vh;background:linear-gradient(90deg,#ffe8f237,#fddde800)}
-.code-lines{gap:min(.95vh,.62vw)}
-.code-row{font-size:min(1.1vw,1.94vh);min-height:1.37em;line-height:1.37;padding-left:.25em}
-.code-row.blank{min-height:.51em}
-.code-row::before{height:.88em;top:.22em;left:-.18em}
-.line-num{flex:0 0 1.7em;width:1.7em;margin-right:1.12em;font-size:.81em}
-.line-content{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}
-.tok-string{color:#acdaca}
-.code-row[data-cue="name"] .tok-string{color:#ffb5d1;font-family:var(--hand);text-shadow:0 0 11px #ff4e9a8a}
-.code-row.ps .line-content{font-family:var(--hand);letter-spacing:.07em;font-size:1.09em}
-.code-row.ps .tok-comment{color:#d9bdca}
-.caret{width:1.5px;height:1.03em;margin-left:2px;animation:caret-blink 1.12s steps(1) infinite}
-.stage:not(.crowned) .code-row.active .caret{animation:none}
+.stage.snowing .top-orbs:not(:hover):not(:focus-within){opacity:.29}
 .greeting-panel{
-  position:absolute;left:69%;right:2.4%;top:21%;z-index:10;pointer-events:none;
+  position:absolute;left:61%;right:4%;top:24%;z-index:10;pointer-events:none;
   text-align:left;transition:opacity .62s;color:#fff0f7;font-family:var(--hand);
 }
-.stage.galaxy-mode .greeting-panel,.stage.galaxy-mode .code-panel{visibility:hidden;opacity:0}
+.stage.galaxy-mode .greeting-panel{visibility:hidden;opacity:0}
 .greeting-title{
   font-family:"Great Vibes","Snell Roundhand",cursive;font-weight:400;
-  font-size:min(4.29vw,7.24vh);line-height:1.34;white-space:nowrap;color:#fff9fc;
+  font-size:min(4.9vw,8.35vh);line-height:1.34;white-space:nowrap;color:#fff9fc;
   text-shadow:0 0 13px #ea96bf75,0 0 32px #e459925e;
   margin:-.12em -.38em -.14em;padding:.12em .38em .14em;
   opacity:0;mask-image:linear-gradient(90deg,#000 calc(var(--ink) - 8%),transparent var(--ink));
@@ -747,25 +602,14 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   .pendants .polaroid-card:hover .polaroid-frame img{filter:none}
 }
 @media(max-aspect-ratio: 139/100) and (min-aspect-ratio: 108/100){
-  .code-panel{left:2.6%;width:28.4%}
-  .code-row{font-size:1.21vw}
-  .greeting-panel{left:69%;right:1%}
-  .greeting-title{font-size:4.42vw}
+  .greeting-panel{left:62%;right:1%}
+  .greeting-title{font-size:4.89vw}
   .poem-line{font-size:1.87vw}
   .greeting-to{font-size:2.28vw}
 }
 @media(max-aspect-ratio:10799/10000){
   .splash-line{font-size:clamp(16px,4.5vw,26px);letter-spacing:.075em}
   .splash-hint{font-size:12px}
-  .code-panel{left:4.3vw;top:max(2.34dvh,env(safe-area-inset-top));width:80vw}
-  .code-filename{font-size:min(3.2vw,1.52dvh)}
-  .code-tab{padding-bottom:.58dvh}
-  .code-divider{margin-bottom:.79dvh;width:68%}
-  .code-row{font-size:min(2.91vw,1.31dvh);line-height:1.2;min-height:1.20em}
-  .code-row.blank{min-height:.22em}
-  .code-lines{gap:.157dvh}
-  .code-row.ps .line-content{font-size:1.09em;letter-spacing:.023em}
-  .line-num{margin-right:.91em;font-size:.81em}
   .greeting-panel{width:96%;left:2%;right:auto;top:auto;bottom:max(5.14dvh,calc(2.8dvh + env(safe-area-inset-bottom)));text-align:center}
   .greeting-title{font-size:min(10.3vw,5.12dvh);line-height:1.12}
   .greeting-to{font-size:min(5.1vw,2.24dvh);margin-top:.89dvh;line-height:1.26}
@@ -780,27 +624,15 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   *,*::before,*::after{animation:none!important;transition:none!important}
   .splash-line,.splash-hint{opacity:1;transform:none}
 }
-.stage.postcard{background:#000 url("./art/tree.jpg") center/100% 100% no-repeat;cursor:default}
+.stage.postcard{background:#000 url("./art/tree.jpg?v=snow-1") center/100% 100% no-repeat;cursor:default}
 .stage.postcard.galaxy-mode{background:#070310}
-.postcard #scene-canvas,.postcard .pendants,.postcard .gift-hotspot{display:none}
-.postcard #star-button{left:48.3%;top:12%}
+.postcard #scene-canvas,.postcard #snowfall,.postcard .pendants,.postcard .gift-hotspot{display:none}
+.postcard #star-button{left:35%;top:12%}
 @media(max-aspect-ratio:10799/10000){
-  .stage.postcard:not(.galaxy-mode){background-image:url("./art/tree-tall.jpg")}
-  .postcard #star-button{left:50%;top:26%}
+  .stage.postcard:not(.galaxy-mode){background-image:url("./art/tree-tall.jpg?v=snow-1")}
+  .postcard #star-button{left:50%;top:17%}
 }
 @media(max-aspect-ratio:10799/10000){
-  .code-window{
-    overflow:hidden;
-    margin-left:-5px;
-    padding:1px 0 2px 5px;
-  }
-  .code-lines{transition:transform .37s cubic-bezier(.22,.72,.24,1);transform:translateY(var(--offset,0px))}
-  .code-row{font-size:min(3.20vw,1.52dvh);line-height:1.22;min-height:1.22em}
-  .code-row.blank{display:none}
-  .code-panel{width:90%;top:max(2.16dvh,env(safe-area-inset-top))}
-  .code-lines{gap:.24dvh}
-  .code-filename{font-size:min(3.5vw,1.66dvh)}
-  .code-row.ps .line-content{font-size:1.08em}
   .greeting-panel{bottom:max(4.82dvh,calc(2.8dvh + env(safe-area-inset-bottom)))}
 }
 .greeting-title.long{font-size:min(2.8vw,4.9vh);white-space:normal;overflow-wrap:anywhere}
@@ -808,10 +640,6 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
   .greeting-title.long{font-size:3.5dvh}
 }
 @media(min-aspect-ratio:108/100) and (max-height:500px) {
-  .code-panel{top:10%;left:3.2vw}
-  .code-lines{gap:.67dvh}
-  .code-row{font-size:min(1.21vw,2.55dvh)}
-  .code-row.blank{min-height:.28em}
   .greeting-panel{top:24%}
   .poem-line{font-size:3.4dvh}
   .greeting-to{font-size:4.1dvh}
@@ -830,12 +658,8 @@ button:focus-visible,.polaroid-card:focus-visible{outline:1px solid #ffe1af;outl
 }
 #memory-line {top:6.4%;transform:translateY(-50%)}
 #memory-line span {display:inline-block;white-space:nowrap}
-.galaxy-mode #memory-line span {animation:remember .96s .22s steps(10) both}
-#memory-line span::after {
-  content:""; display:inline-block; height:1em; width:1px; background:#ffccde;
-  vertical-align:-.12em; margin-left:3px; animation:caret-blink 1.14s steps(1) infinite;
-}
-@keyframes remember {from{clip-path:inset(0 100% 0 0)} to{clip-path:inset(0)}}
+.galaxy-mode #memory-line span {animation:remember 1.6s .22s both}
+@keyframes remember {from{opacity:0;filter:blur(4px)} to{opacity:1;filter:none}}
 #memory-hint {bottom:max(3dvh,env(safe-area-inset-bottom)); color:#dec4cf; font-size:clamp(13px,1.74dvh,18px)}
 .galaxy-mode #memory-hint {animation:darken .8s 2.1s both}
 .photo-stage:not(.pendants) .polaroid-card {

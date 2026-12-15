@@ -350,7 +350,7 @@
     if(lastWish && now-lastWish<2600)return;
     lastWish=now;
     const tall=cw/ch<1.08;
-    [[tall?.16:.32,.32,40],[tall?.81:.65,.24,540],[.49,tall?.29:.16,1180]].forEach(([x,y,delay])=>{
+    [[tall?.16:.21,.26,40],[tall?.81:.5,.23,540],[tall?.5:.35,.16,1180]].forEach(([x,y,delay])=>{
       schedule(()=>{if(!app.isGalaxy())spawnFirework(cw*x,ch*y)},delay);
     });
   });
@@ -359,7 +359,7 @@
     grandFinaleEndAt = performance.now() + 9500;
 
     // Choreographed luxury champagne-gold & sakura-pink starburst fireworks framing the tree
-    const isWide = cw > 860;
+    const isWide = cw/ch >= 1.08;
     const shots = isWide
       ? [
           { t: 220, x: 0.24, y: 0.26 },
@@ -381,7 +381,7 @@
 
     shots.forEach((s) => {
       schedule(() => {
-        if(!app.isGalaxy())spawnFirework(cw * s.x, ch * s.y);
+        if(!app.isGalaxy())spawnFirework(cw * (isWide ? s.x - .12 : s.x), ch * s.y);
       }, s.t);
     });
 

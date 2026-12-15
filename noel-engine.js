@@ -69,72 +69,9 @@
 
   document.title = greeting.title || "Merry Christmas";
 
-  const name = greeting.to.replace(/^to\s*[:：]\s*/i,"");
-  const lastNote=USER_CFG.postscript || ["希望你往后的日子，","比我认识你时更加快乐。"];
-  // The typewriter, letter particles and shader share this clock. Each effect
-  // begins when its statement lands. Source text is displayed, never evaluated.
-  const CODE_SCRIPT = [
-    ["// Christmas Eve", .10, .93],
-    ["const light = gift.open();", 1.17, 2.42, "gift"],
-    ["await light.spiral();", 3.16, 4.12, "spiral"],
-    ["",4.13,4.14],
-    ["const dust = light.scatter();", 5.12, 6.36, "scatter"],
-    ["await dust.gather();", 7.02, 7.96, "gather"],
-    ["",7.97,7.98],
-    ["const tree = new Pine();", 8.58, 9.56, "seed"],
-    ["await tree.bloom(dust);", 9.85, 10.88, "tree"],
-    ["await dust.trace(ribbon);", 13.17, 14.36, "ribbon"],
-    ["tree.tip = heart(dust);", 15.88, 16.97, "heart"],
-    ["",16.98,16.99],
-    ["const you = "+JSON.stringify(name)+";", 18.43,19.88,"name"],
-    ["write("+JSON.stringify(greeting.title)+", you);", 20.24,21.57,"write"],
-    ["",21.58,21.59],
-    ...lastNote.map((line,i)=>["// "+line,26.25+i*1.36,27.48+i*1.36]),
-  ].map(([text,start,end,cue],i)=>({text,start,end,cue,num:i+1}));
+  // Seconds from the first snowfall. The last branches settle around 17s.
   const T_WRITE_START=21.57;
-  const FINISHED=Math.max(30,CODE_SCRIPT[CODE_SCRIPT.length-1].end+1);
-
-  /* ------------------------------------------------------------------------
-     2. Syntax Highlighter for noel.js
-     ------------------------------------------------------------------------ */
-  const KEYWORDS = new Set(["const", "new", "await", "let", "var"]);
-
-  function escapeHtml(str) {
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  function highlightLine(text) {
-    if (!text) return "";
-    if (text.trimStart().startsWith("//")) {
-      return `<span class="tok-comment">${escapeHtml(text)}</span>`;
-    }
-    let out = "";
-    let i = 0;
-    while (i < text.length) {
-      const ch = text[i];
-      if (ch === '"' || ch === "'") {
-        let j = i + 1;
-        while (j < text.length && text[j] !== ch) j++;
-        if (j < text.length) j++;
-        out += `<span class="tok-string">${escapeHtml(text.slice(i, j))}</span>`;
-        i = j;
-      } else if (/[A-Za-z_$]/.test(ch)) {
-        let j = i + 1;
-        while (j < text.length && /[A-Za-z0-9_$]/.test(text[j])) j++;
-        const word = text.slice(i, j);
-        const cls = KEYWORDS.has(word) ? "tok-keyword" : "tok-ident";
-        out += `<span class="${cls}">${escapeHtml(word)}</span>`;
-        i = j;
-      } else if (/\s/.test(ch)) {
-        out += ch;
-        i++;
-      } else {
-        out += `<span class="tok-punct">${escapeHtml(ch)}</span>`;
-        i++;
-      }
-    }
-    return out;
-  }
+  const FINISHED=30;
 
   /* ------------------------------------------------------------------------
      3. Deterministic PRNG & Math Helpers
@@ -179,15 +116,14 @@
     const N_HEART = Math.round(2020 * k);
     const N_GIFT = Math.round(4420 * k);
     const N_FLOOR = Math.round(5750 * k);
-    const N_COMET = Math.round(4650 * k);
     const N_SNOW = Math.round(1670 * k);
     const N_EMBERS = Math.round(148 * k);
 
     const total =
-      N_TREE + N_SPARKLE + N_RIBBON + N_HEART + N_GIFT + N_FLOOR + N_COMET + N_SNOW + N_EMBERS;
+      N_TREE + N_SPARKLE + N_RIBBON + N_HEART + N_GIFT + N_FLOOR + N_SNOW + N_EMBERS;
 
     const aTarget = new Float32Array(total * 3);
-    const aNebula = new Float32Array(total * 3);
+    const aFlight = new Float32Array(total * 3);
     const aColor = new Float32Array(total * 3);
     const aMeta = new Float32Array(total * 4);
     const aExtra = new Float32Array(total * 4);
@@ -207,9 +143,9 @@
       aTarget[i3 + 1] = ty;
       aTarget[i3 + 2] = tz;
 
-      aNebula[i3] = nx;
-      aNebula[i3 + 1] = ny;
-      aNebula[i3 + 2] = nz;
+      aFlight[i3] = nx;
+      aFlight[i3 + 1] = ny;
+      aFlight[i3 + 2] = nz;
 
       aColor[i3] = r;
       aColor[i3 + 1] = g;
@@ -227,12 +163,9 @@
       idx++;
     }
 
-    function sampleNebulaDisc() {
-      const a = rand() * Math.PI * 2;
-      const rad = Math.pow(rand(), 0.65) * 1.65;
-      const thickness = (1.0 - rad / 1.9) * 0.24 + 0.04;
-      const ny = -0.68 + (rand() - 0.5) * thickness * 2.0 + Math.sin(a * 3.0) * 0.04;
-      return [Math.cos(a) * rad, ny, Math.sin(a) * rad];
+    // Crosswind, arrival jitter and depth class. Preserve the branch seed.
+    function sampleFlight() {
+      return [rand(),rand(),rand()];
     }
 
     const Y_BOTTOM = -1.46;
@@ -283,7 +216,7 @@
       const flake = ice>.49;
       const tip=ice>.918;
       const spread=(.075+.095*(1-f))*(1-b.h*.5);
-      const [nx,ny,nz]=sampleNebulaDisc();
+      const [nx,ny,nz]=sampleFlight();
       const rim=lit*lit;
       const c=tip ? [1.19,.96,1.06] :
         flake ? [.46+.59*rim,.32+.47*rim,.41+.57*rim] :
@@ -301,7 +234,7 @@
       const [x,y,z]=frond(b,u,rand()<.5?-1:1,rand(),.32);
       const hue=rand();
       const col=hue<.12?[1.63,.91,.36]:hue<.54?[1.47,.40,.78]:[1.42,1.21,1.35];
-      const [nx,ny,nz]=sampleNebulaDisc();
+      const [nx,ny,nz]=sampleFlight();
       pushParticle(x,y,z,
         nx,ny,nz,...col,(big ? 18+rand()*22 : 3.6+rand()**3*7),
         0,b.h,rand()*TAU, big?3:1,0,0,0);
@@ -500,72 +433,6 @@
       );
     }
 
-    /* ---- G. Comet Orb, Lens Flare & Nebula Vortex ---- */
-    const cometCoreCount = Math.round(240 * k);
-    const cometTrailEnd = Math.round(3390 * k);
-    for (let i = 0; i < N_COMET; i++) {
-      let subType = 1;
-      if (i < cometCoreCount) subType = 0;
-      else if (i >= cometTrailEnd) subType = 2;
-
-      const prog =
-        subType === 1
-          ? (i - cometCoreCount) / Math.max(1, cometTrailEnd - cometCoreCount)
-          : rand();
-      const [nx, ny, nz] = sampleNebulaDisc();
-
-      let cr = 1.45, cg = 0.78, cb = 1.12;
-      let size = 2.4 + rand() * 2.4;
-      let shape = 0;
-      let ex1 = (rand() - 0.5) * 2.0;
-      let ex2 = (rand() - 0.5) * 2.0;
-
-      if (subType === 0) {
-        if (i < cometCoreCount * 0.46) {
-          const ca = rand() * Math.PI * 2;
-          const crDist = Math.pow(rand(), 1.9) * 0.11;
-          const coreFall = Math.exp(-crDist * crDist * 110.0);
-          cr = 1.95 * (0.55 + 0.45 * coreFall);
-          cg = 1.55 * (0.55 + 0.45 * coreFall);
-          cb = 1.8 * (0.55 + 0.45 * coreFall);
-          size = i < 16 ? 6.5 + rand() * 5.0 : 2.8 + rand() * 3.2;
-          shape = i < 16 ? 1 : 0;
-          ex1 = Math.cos(ca) * crDist;
-          ex2 = Math.sin(ca) * crDist;
-        } else {
-          const sign = rand() < 0.5 ? -1 : 1;
-          const dist = Math.pow(rand(), 1.85);
-          const fall = Math.exp(-dist * 3.4);
-          cr = 1.65 * fall;
-          cg = 1.02 * fall;
-          cb = 1.38 * fall;
-          size = 1.8 + fall * 3.8;
-          ex1 = sign * dist * 1.25;
-          ex2 = (rand() - 0.5) * 0.025 * fall;
-        }
-      } else if (subType === 1) {
-        const isSpark = rand() < 0.24;
-        cr = isSpark ? 1.58 : 1.32;
-        cg = isSpark ? 1.02 : 0.48;
-        cb = isSpark ? 1.36 : 0.88;
-        size = isSpark ? 4.2 + rand() * 3.4 : 1.8 + rand() * 2.6;
-        shape = isSpark ? 1 : 0;
-      } else {
-        cr = 1.26; cg = 0.46; cb = 0.86;
-        size = 1.8 + rand() * 2.4;
-      }
-
-      const sa = rand() * Math.PI * 2;
-      const sr = 0.4 + Math.pow(rand(), 0.55) * 2.55;
-      pushParticle(
-        Math.cos(sa) * sr, -0.35 + (rand() - 0.5) * 2.75, Math.sin(sa) * sr,
-        nx, ny, nz,
-        cr * mobileBoost, cg * mobileBoost, cb * mobileBoost,
-        size * mobileBoost, 5, prog, rand() * 6.283,
-        shape, ex1, ex2, subType
-      );
-    }
-
     /* ---- H. Ambient Snowfall & Starfield ---- */
     for (let i = 0; i < N_SNOW; i++) {
       const isCloseFlake = rand() < 0.35;
@@ -611,7 +478,7 @@
       );
     }
 
-    return { total, aTarget, aNebula, aColor, aMeta, aExtra };
+    return { total, aTarget, aFlight, aColor, aMeta, aExtra };
   }
 
   /* ------------------------------------------------------------------------
@@ -621,7 +488,7 @@
     precision highp float;
 
     attribute vec3 aTarget;
-    attribute vec3 aNebula;
+    attribute vec3 aFlight;
     attribute vec3 aColor;
     attribute vec4 aMeta;
     attribute vec4 aExtra;
@@ -670,14 +537,6 @@
       return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
     }
 
-    vec3 cometPos(float p) {
-      float h = clamp01(p);
-      float ang = h * 3.15 * 6.2831853 + 1.1;
-      float r = (1.18 * pow(1.0 - h, 0.72) + 0.05) * ss(0.0, 0.12, h);
-      float y = -1.48 + h * 3.55;
-      return vec3(cos(ang) * r, y, sin(ang) * r);
-    }
-
     void main() {
       float size = aMeta.x;
       float role = aMeta.y;
@@ -692,49 +551,59 @@
       vScreen=0.;
 
       if (role < 0.5) {
-        float formT = ss(10.86, 14.30, uTime);
-        float rank=prog*.78+.084*fract(seed*1.72);
-        float appear = ss(rank, rank+.18, formT);
-        if (appear > 0.001) {
-          float settle = easeOut(appear);
-          vec3 startP = rotY(aNebula, (1.0-settle)*3.1 + uTime*.81);
-          startP.y += (1.0 - settle) * 0.28 * sin(seed + uTime * 3.0);
-          pos = mix(startP, aTarget, settle);
-          pos=rotY(pos,(1.-settle)*2.1);
-
-          float waveFlash = exp(-square((appear - 0.55) * 4.5));
-          col = mix(col, vec3(1.55, 0.62, 1.05), waveFlash * 0.35);
-
-          float twinkle = 0.86 + 0.14 * sin(uTime * 2.6 + seed * 3.0);
-          if (shape > 0.5) {
-            twinkle = 0.45 + 0.75 * pow(0.5 + 0.5 * sin(uTime * 3.4 + seed * 5.0), 2.5);
-          }
-          if (shape>2.5 && shape<3.5){
-            twinkle=.18+2.3*pow(.5+.5*sin(uTime*2.04+seed*6.),6.);
-          }
-          if (uWishBurst > 0.01) {
-            float wavePos = fract(uTime * 0.48);
-            float sweep = exp(-square((prog - wavePos) * 6.5)) * uWishBurst;
-            col = mix(col, col * vec3(1.8,2.5,1.1), sweep * .67);
-            col *= (1.0 + uWishBurst * 0.35);
-            size *= (1.0 + sweep * 0.45);
-          }
-          alpha = smoothstep(0.0, 0.25, appear) * twinkle;
-          pos = rotY(pos, rotAngle);
-          float depth=pos.z/(1.78-1.57*prog);
+        // The visible flakes follow long paths. Finer powder only catches
+        // the light just before landing. The same points stay on the branch.
+        float land = 4.1 + 10.2*prog + 2.98*aFlight.y + .46*sin(seed*3.);
+        float left = max(0.,land-uTime);
+        float farFlake = step(.966,aFlight.z);
+        float flight = mix(.42 + .64*aFlight.x, 6.8, farFlake);
+        if (left < flight) {
+          pos=rotY(aTarget,rotAngle);
+          float depth=pos.z/max(.16,1.78-1.57*prog);
           float occlusion=mix(.16,1.,ss(-.57,.52,depth));
-          if(shape<.5) {
-            alpha*=occlusion*(.74+.076*uBeat);
-            vScreen=.24*(1.-uScatter);
-          } else {
-            alpha*=mix(ss(-.28,.46,depth),1.,uScatter)*(.87+.25*uBeat);
+          float twinkle=.86+.14*sin(uTime*2.6+seed*3.);
+          if (shape>.5) twinkle=.45+.75*pow(.5+.5*sin(uTime*3.4+seed*5.),2.5);
+          if (shape>2.5) twinkle=.18+2.3*pow(.5+.5*sin(uTime*2.04+seed*6.),6.);
+          alpha=twinkle*(shape<.5 ? occlusion*(.74+.076*uBeat)
+                                    : mix(ss(-.28,.46,depth),1.,uScatter)*(.87+.25*uBeat));
+          float frost = 1.-ss(land+.22,land+2.7,uTime);
+          col=mix(col,vec3(.63,.78,1.)*(.26+.68*length(col)),frost*.87);
+          if(shape<.5) vScreen=.24*(1.-uScatter);
+          if(left>0.) {
+            float free=ss(0.,3.9,left);
+            float wind=sin(.87*uTime+seed*5.)*.24+sin(1.63*uTime-seed)*.09;
+            float spread=(aFlight.x-.5)*uCamDist*min(uAspect,1.4)*1.16;
+            pos.x=mix(pos.x,spread,free)+wind*ss(0.,1.55,left);
+            pos.z=mix(pos.z,cos(seed*2.3)*1.83,free);
+            pos.y+=left*(.81+.52*fract(seed*3.7))*(1.-.47*exp(-left*2.));
+            float flying=ss(0.,.6,left);
+            float iceLight=mix(.035,.60,farFlake)*(.82+.18*sin(seed+uTime*2.7));
+            alpha=mix(alpha,iceLight,flying)*(1.-ss(.54*flight,flight,left));
+            size=mix(size,2.65+2.15*aFlight.y,ss(0.,.3,left));
+            col=mix(col,vec3(.79,.89,1.),flying);
+            vScreen*=1.-flying;
+            if(left>.12)shape=0.;
+            // Give some of the falling points six rotating arms. They shrink
+            // into the bough at contact, leaving only the glint of the core.
+            if(aFlight.z>.9991 && left>.085) {
+              shape=5.+sin(seed*7.4+uTime*.67)*.65;
+              size=mix(size,19.+12.*aFlight.x,ss(.085,.81,left));
+              alpha*=.96;
+            }
+          }
+          if (uWishBurst>.01) {
+            float sweep=exp(-square((prog-fract(uTime*.48))*6.5))*uWishBurst;
+            col=mix(col,col*vec3(1.8,2.5,1.1),sweep*.67);
+            col*=1.+uWishBurst*.35;
+            size*=1.+sweep*.45;
           }
         }
+
       } else if (role < 1.5) {
-        float ribT = ss(14.30, 17.05, uTime);
+        float ribT = ss(13.85, 17.75, uTime);
         float appear = ss(prog * 0.90, prog * 0.90 + 0.10, ribT);
         if (appear > 0.001) {
-          float headBoost = exp(-square((ribT - prog) * 14.0)) * (1.0 - ss(16.86, 17.34, uTime));
+          float headBoost = exp(-square((ribT - prog) * 14.0)) * (1.0 - ss(17.48, 18.02, uTime));
           pos = aTarget + vec3(0.0, (1.0 - appear) * 0.08, 0.0);
           pos = rotY(pos, rotAngle);
 
@@ -747,11 +616,10 @@
           alpha = appear * frontShade;
         }
       } else if (role < 2.5) {
-        float heartT = ss(16.96, 18.25, uTime);
+        float heartT = ss(17.73, 19.56, uTime);
         if (heartT > 0.001) {
           float settle = easeOut(heartT);
-          vec3 swirl = rotY(aNebula, (1.0 - settle) * 5.0);
-          pos = mix(swirl, aTarget, settle);
+          pos = aTarget + (1.-settle)*vec3(sin(seed*4.)*.76,1.25+sin(seed)*.54,cos(seed)*.66);
           float beat = 1.0 + 0.028 * sin(uTime * 2.6) + uBeat * 0.045 + uWishBurst * (0.09 + 0.06 * sin(uTime * 9.0));
           beat+=.028*pow(.5+.5*sin(5.28*uTime),7.);
           pos.xz *= beat;
@@ -767,20 +635,11 @@
           alpha = smoothstep(0.0, 0.35, heartT) * tw;
         }
       } else if (role < 3.5) {
-        // Hero box appears at t=0; companion mini gifts materialize gracefully as the tree finishes
-        float intro = prog < 0.3 ? ss(3.20, 3.73, uTime) : ss(13.22, 14.67, uTime);
-        float lidOpen = ss(3.81, 4.22, uTime) * (1.0 - ss(5.70, 6.80, uTime));
-        if (aExtra.w > 0.5) {
-          pos.y += lidOpen * 0.14;
-          pos.x += lidOpen * 0.03;
-        }
-        float openGlow = exp(-square((uTime - 4.21) * 1.6));
-        col += vec3(0.45, 0.20, 0.35) * openGlow * (prog < 0.3 ? 1.0 : 0.25);
-        pos = rotY(pos, sin(uUserRotY)*.24);
-        alpha = intro * .90;
+        pos=rotY(pos,sin(uUserRotY)*.24);
+        alpha=.90*ss(11.7+prog*2.,14.+prog*2.,uTime);
       } else if (role < 4.5) {
-        float initHalo = ss(2.73, 4.2, uTime) * (1.0 - ss(0.18, 0.45, prog)) * 0.42;
-        float bloomT = ss(9.50, 14.9, uTime);
+        float initHalo = ss(1.8, 5., uTime) * (1.0 - ss(0.18, 0.45, prog)) * 0.42;
+        float bloomT = ss(4.7, 14.9, uTime);
         float ringAppear = ss(prog * 0.72, prog * 0.72 + 0.28, bloomT);
         alpha = max(initHalo, ringAppear * 0.95);
         if (alpha > 0.001) {
@@ -790,49 +649,6 @@
           float ripple = exp(-square(fract(prog - uTime * rippleSpd) - 0.5) * 18.0) * (0.42 + uBeat * 0.45 + uWishBurst * 1.1);
           col *= (1.0 + ripple + uWishBurst * 0.35);
           alpha *= (0.80 + 0.20 * sin(uTime * 1.8 + seed * 4.0));
-        }
-      } else if (role < 5.5) {
-        float subType = aExtra.w;
-        float spT = (uTime - 4.15) / 2.23;
-        float scT = (uTime - 6.38) / 1.59;
-        float gaT = (uTime - 7.97) / 2.87;
-        float absorb = 1.0 - ss(11.13, 13.7, uTime);
-
-        if (uTime >= 3.94 && absorb > 0.001) {
-          if (subType < 0.5) {
-            float born = ss(3.94, 4.15, uTime);
-            float alive = 1.0 - ss(6.32, 6.72, uTime);
-            vec3 head = mix(vec3(0.0, -1.48, 0.0), cometPos(clamp01(spT)), ss(4.11, 4.19, uTime));
-            head = rotY(head, rotAngle * 0.4);
-            pos = head + vec3(aExtra.y, aExtra.z, 0.0) * (0.25 + 0.85 * ss(4.15, 4.65, uTime));
-            alpha = born * alive;
-          } else if (subType < 1.5) {
-            if (uTime < 6.38) {
-              float trailAge = spT - prog;
-              if (trailAge >= 0.0 && trailAge < 0.52) {
-                vec3 cp = cometPos(prog);
-                float spread = trailAge * 0.42;
-                pos = cp + vec3(aExtra.y, aExtra.z, sin(seed)) * spread;
-                pos = rotY(pos, rotAngle * 0.4);
-                alpha = (1.0 - trailAge / 0.52) * ss(0.0, 0.03, trailAge);
-              }
-            } else {
-              vec3 burst = mix(cometPos(prog), aTarget, easeOut(clamp01(scT)));
-              vec3 disc = rotY(aNebula, uTime * 1.15 + gaT*1.55);
-              pos = mix(burst, disc, ss(0.,1.,gaT));
-              pos=rotY(pos,ss(0.,1.,gaT)*3.32);
-              pos = rotY(pos, rotAngle * 0.5);
-              alpha = absorb * (0.75 + 0.25 * sin(uTime * 5.0 + seed));
-            }
-          } else {
-            float appear = ss(6.38, 7.64, uTime);
-            vec3 burst = aTarget * 1.15;
-            vec3 disc = rotY(aNebula, uTime * 1.35 + seed * 0.2);
-            pos = mix(burst, disc, ss(0.,1.,gaT));
-              pos=rotY(pos,ss(0.,1.,gaT)*3.32);
-            pos = rotY(pos, rotAngle * 0.5);
-            alpha = appear * absorb * 0.88;
-          }
         }
       } else if (role < 6.5) {
         float speed = aExtra.y;
@@ -914,7 +730,7 @@
         finalSize=size*uDpr*mix(sceneScale,perspScale/uDpr,uScatter);
         if (finalSize<1.0) alpha*=max(.23,finalSize);
       }
-      if(role>5.5 && role<6.5) alpha*=.62*ss(0.,4.5,uTime);
+      if(role>5.5 && role<6.5) alpha*=.62*ss(0.,1.6,uTime);
       if(role>6.5) alpha*=.69;
       if(-camP.z<.52 || alpha < .002) {
         gl_Position=vec4(2.,2.,2.,1.); alpha=0.;
@@ -942,7 +758,17 @@
       if (d2 > 1.0) discard;
 
       float mask;
-      if(vShape>2.5) {
+      if(vShape>4.) {
+        // Fold the local pixel into a sixty-degree sector.
+        float radius=sqrt(d2);
+        float a=abs(mod(atan(p.y,p.x+.00001)+vShape+.523599,1.047198)-.523599);
+        vec2 q=radius*vec2(cos(a),sin(a));
+        float stem=q.y;
+        float branches=min(abs(q.x-q.y-.33),abs(q.x-q.y-.58));
+        float d=min(stem,max(branches,q.y-.21));
+        mask=(1.-smoothstep(.018,.096,d))*(1.-smoothstep(.7,.98,radius));
+        mask+=exp(-d2*14.)*.65;
+      } else if(vShape>2.5) {
         vec2 q=abs(p);
         float rays=exp(-q.x*42.-q.y*2.2)+exp(-q.y*44.-q.x*2.7);
         mask=(exp(-d2*125.)*1.55+exp(-d2*13.)*.15+rays*1.17)*(1.-d2);
@@ -1031,6 +857,10 @@
       vec2 g=vec2(pos.x*.29,vUv.y-uFloor.x)/uCrown.w;
       vec3 haze=vec3(.062,.009,.033)*exp(-dot(g,g)*.51)*uFloor.y;
       vec3 hdr=base*1.18+soft*.59+glow*.68+(haze+star)*(1.-scatter);
+      // A faint veil of moonlight behind the falling flakes.
+      vec2 sky=(vUv-vec2(.43,.73))*vec2(aspect*.84,1.);
+      float cold=(1.-smoothstep(7.,22.,time))*.74+.26;
+      hdr+=vec3(.022,.038,.076)*exp(-dot(sky,sky)*2.3)*cold*(1.-scatter);
       gl_FragColor=vec4(1.-exp(-hdr*1.29),1.);
     }
   `;
@@ -1080,11 +910,10 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. DOM Setup for noel.js, Greeting & Whisper Hint
+     6. Greeting & Whisper Hint
      ------------------------------------------------------------------------ */
   const stage = document.getElementById("stage");
   const canvas = document.getElementById("scene-canvas");
-  const codeLinesEl = document.getElementById("code-lines");
   const greetingPanelEl = document.getElementById("greeting-panel");
   const greetingTitleEl = document.getElementById("greeting-title");
   const greetingToEl = document.getElementById("greeting-to");
@@ -1105,49 +934,7 @@
     return p;
   });
 
-  codeLinesEl.innerHTML = "";
-  const codeRowEls = CODE_SCRIPT.map((item) => {
-    const li = document.createElement("li");
-    li.className = "code-row";
-    if(item.cue)li.dataset.cue=item.cue;
-    if(item.num>14)li.classList.add("ps");
-    if(!item.text)li.classList.add("blank");
-    li.innerHTML = `<span class="line-num">${item.num}</span><span class="line-content"></span>`;
-    codeLinesEl.appendChild(li);
-    return {
-      li,
-      content: li.querySelector(".line-content"),
-      lastChars: -1,
-      wasActive: false,
-    };
-  });
-
-  let celebrationBannerUntil = 0;
-  let shownRow=-1;
-  const editor=codeLinesEl.parentElement;
-  function followCursor(index) {
-    if(shownRow===index)return;
-    shownRow=index;
-    if(innerWidth>=1.08*innerHeight) {
-      editor.style.height="";
-      codeLinesEl.style.removeProperty("--offset");
-      return;
-    }
-    const used=codeRowEls.slice(0,index+1).filter(row=>!row.li.classList.contains("blank"));
-    const first=used[Math.max(0,used.length-8)]?.li;
-    if(!first)return;
-    const offset=first.offsetTop-codeRowEls[0].li.offsetTop;
-    codeLinesEl.style.setProperty("--offset",-offset+"px");
-    const active=codeRowEls[index].li;
-    const fromTop=editor.getBoundingClientRect().top;
-    editor.style.height=Math.max(36,Math.min(innerHeight*.244-fromTop,active.offsetTop-first.offsetTop+active.offsetHeight+4))+"px";
-  }
-  window.addEventListener("resize",()=>{
-    const index=shownRow;
-    shownRow=-1;
-    followCursor(Math.max(0,index));
-  });
-
+  let celebrationBannerUntil=0;
 
   function updateWhisperHint() {
     if (!whisperHint) return;
@@ -1158,52 +945,12 @@
     if (whisperHint.textContent!==text) whisperHint.textContent=text;
   }
 
-  function updateCodeAndGreeting(timeSec) {
-    let activeIdx = 0;
-    for (let i = 0; i < CODE_SCRIPT.length; i++) {
-      if (CODE_SCRIPT[i].text && timeSec >= CODE_SCRIPT[i].start) activeIdx = i;
-    }
-
-    for (let i = 0; i < CODE_SCRIPT.length; i++) {
-      const spec = CODE_SCRIPT[i];
-      const row = codeRowEls[i];
-      const visible = timeSec >= spec.start;
-      row.li.classList.toggle("visible", visible);
-      const isActive = visible && i === activeIdx;
-      const cue=spec.cue;
-      if (cue && timeSec>=spec.end && timeSec<spec.end+1.04) {
-        const elapsed=(timeSec-spec.end)/1.04;
-        row.content.style.opacity=(1-.72*Math.sin(Math.PI*Math.pow(elapsed,.51))**2).toFixed(2);
-      } else if(row.content.style.opacity)row.content.style.removeProperty("opacity");
-      row.li.classList.toggle("active", isActive);
-
-      if (!visible) {
-        if (row.lastChars !== 0) {
-          row.content.innerHTML = "";
-          row.lastChars = 0;
-        }
-        row.wasActive = false;
-        continue;
-      }
-
-      const dur = Math.max(0.01, spec.end - spec.start);
-      const frac = clamp((timeSec - spec.start) / dur, 0, 1);
-      const chars = Math.floor(frac * spec.text.length);
-      if (chars !== row.lastChars || isActive !== row.wasActive) {
-        const sliced = spec.text.slice(0, chars);
-        const caret = isActive ? '<span class="caret" aria-hidden="true"></span>' : "";
-        row.content.innerHTML = highlightLine(sliced) + caret;
-        row.lastChars = chars;
-        row.wasActive = isActive;
-      }
-    }
-
-    followCursor(activeIdx);
+  function updateGreeting(timeSec) {
     greetingTitleEl.classList.toggle("revealed",timeSec>=T_WRITE_START);
     greetingTitleEl.style.setProperty("--ink", (smoothstep(T_WRITE_START,T_WRITE_START+1.72,timeSec)*119-9)+"%");
     greetingPanelEl.classList.toggle("written",timeSec>T_WRITE_START+1.72);
-    stage.classList.toggle("crowned",timeSec>18.15);
-    stage.classList.toggle("writing",timeSec>.01 && timeSec<18.2);
+    stage.classList.toggle("crowned",timeSec>19.36);
+    stage.classList.toggle("snowing",timeSec>.01 && timeSec<19.4);
     stage.classList.toggle("invitation",timeSec>29.2 && timeSec<35.5);
     stage.classList.toggle("replayable",timeSec>=18.25);
     greetingToEl.classList.toggle("revealed", timeSec >= T_WRITE_START + 1.16);
@@ -1227,7 +974,7 @@
   });
 
   if (!gl) {
-    updateCodeAndGreeting(FINISHED);
+    updateGreeting(FINISHED);
     return window.snowPostcard(greeting);
   }
 
@@ -1237,7 +984,7 @@
   const compositeProg = createProgram(gl, QUAD_VS, COMPOSITE_FS);
 
   if(!particleProg || !compositeProg || !blurProg || !brightProg) {
-    updateCodeAndGreeting(FINISHED);
+    updateGreeting(FINISHED);
     return window.snowPostcard(greeting);
   }
   const sceneData = buildSceneData();
@@ -1253,16 +1000,16 @@
   }
 
   const bufTarget = makeBuffer(sceneData.aTarget);
-  const bufNebula = makeBuffer(sceneData.aNebula);
+  const bufFlight = makeBuffer(sceneData.aFlight);
   const bufColor = makeBuffer(sceneData.aColor);
   const bufMeta = makeBuffer(sceneData.aMeta);
   const bufExtra = makeBuffer(sceneData.aExtra);
-  for (const key of ['aTarget','aNebula','aColor','aMeta','aExtra'])delete sceneData[key];
+  for (const key of ['aTarget','aFlight','aColor','aMeta','aExtra'])delete sceneData[key];
   const quadBuf = makeBuffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
 
   const locP = {
     aTarget: gl.getAttribLocation(particleProg, "aTarget"),
-    aNebula: gl.getAttribLocation(particleProg, "aNebula"),
+    aFlight: gl.getAttribLocation(particleProg, "aFlight"),
     aColor: gl.getAttribLocation(particleProg, "aColor"),
     aMeta: gl.getAttribLocation(particleProg, "aMeta"),
     aExtra: gl.getAttribLocation(particleProg, "aExtra"),
@@ -1322,7 +1069,7 @@
   function bindParticleAttribs() {
     const binds = [
       [locP.aTarget, bufTarget, 3],
-      [locP.aNebula, bufNebula, 3],
+      [locP.aFlight, bufFlight, 3],
       [locP.aColor, bufColor, 3],
       [locP.aMeta, bufMeta, 4],
       [locP.aExtra, bufExtra, 4],
@@ -1376,7 +1123,7 @@
       state.time = FINISHED;
       greetingPanelEl.classList.add("instant-reveal");
     }
-    if (state.time>=FINISHED) updateCodeAndGreeting(state.time);
+    if (state.time>=FINISHED) updateGreeting(state.time);
     if (state.targetScatter < 0.5 && window.NoelPhotoWall && window.NoelPhotoWall.closeSpotlight) {
       window.NoelPhotoWall.closeSpotlight();
     }
@@ -1387,24 +1134,23 @@
   function replay() {
     window.dispatchEvent(new Event("noel:replay"));
     greetingPanelEl.classList.remove("instant-reveal");
-    codeLinesEl.style.transition="none";
-    requestAnimationFrame(()=>requestAnimationFrame(()=>codeLinesEl.style.removeProperty("transition")));
     state.time = 0;
     state.wishBurst=state.rotY=state.snow=state.targetUserRotY=state.userRotY=celebrationBannerUntil=0;
     state.targetZoom=1;
     state.targetPitch=-.128;
     state.paused = false;
     setScatterTarget(0, true);
-    updateCodeAndGreeting(0);
+    updateGreeting(0);
   }
 
   function computeCameraParams(aspect) {
     const isPortrait=aspect<1.08;
-    const D=isPortrait ? Math.max(9.94,4.37/aspect) : Math.max(5.77,8.58/aspect);
+    const D=isPortrait ? Math.max(8.12,3.99/aspect) : Math.max(5.90,6.53/aspect);
     const baseDist=D+(6.9-D)*state.scatter;
-    const cy=isPortrait ? .025 : -.036;
+    const reveal=smoothstep(16.3,23.4,state.time);
+    const cy=isPortrait ? -(.39+.27*reveal)*D/9. : -.036;
     const camY=cy*(1-state.scatter);
-    const offsetX=(isPortrait?0:-.034)*(1-state.scatter);
+    const offsetX=(isPortrait ? 0 : -.30*reveal)*(1-state.scatter);
     return {
       camDist: baseDist / state.zoom,
       camY,
@@ -1498,7 +1244,7 @@
     };
 
     updateGiftHotspot(camSnap);
-    window.drawSourceDust?.(camSnap,CODE_SCRIPT);
+    window.NoelSnow.draw(camSnap);
     for (const cb of frameListeners) cb(camSnap);
 
     if (!useBloom) return;
@@ -1575,7 +1321,7 @@
     const sinP=Math.sin(state.pitch), cosP=Math.cos(state.pitch);
     const projectY=y=>.5+(y*cosP-camY)*1.04/(camDist-y*sinP);
     const crownY=projectY(2.21);
-    const starGlow=smoothstep(17.25,18.14,state.time);
+    const starGlow=smoothstep(18.32,19.4,state.time);
     const cx=(1+offsetX)*.5;
     const floor=projectY(-1.92);
     gl.uniform4f(compositing.uStage,aspect,state.time,state.scatter,state.wishBurst);
@@ -1619,7 +1365,7 @@
     state.wishBurst *= Math.pow(0.71, dt);
     if (state.wishBurst < 0.002) state.wishBurst = 0;
 
-    if(state.time<36. || !stage.classList.contains("formed"))updateCodeAndGreeting(state.time);
+    if(state.time<36. || !stage.classList.contains("formed"))updateGreeting(state.time);
     else if (stage.classList.contains("invitation"))stage.classList.remove("invitation");
     else if(celebrationBannerUntil>0){
       updateWhisperHint();
@@ -1742,8 +1488,8 @@
   window.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || !document.getElementById("intro-splash").hidden ||
         window.NoelPhotoWall?.isSpotlightOpen() || e.target.closest("button, .polaroid-card")) return;
-    if (e.key==="Escape" && state.time<18.25) {
-      state.time=FINISHED;updateCodeAndGreeting(state.time);
+    if (e.key==="Escape" && state.time<FINISHED) {
+      state.time=FINISHED;updateGreeting(state.time);
     }
     if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey) replay();
     else if (e.key === " ") {
@@ -1760,7 +1506,7 @@
   });
   document.getElementById("open-album")?.addEventListener("click",()=>toggleGalaxy());
   document.getElementById("return-tree")?.addEventListener("click",()=>toggleGalaxy());
-  document.getElementById("skip-intro")?.addEventListener("click",()=>{state.time=FINISHED;updateCodeAndGreeting(state.time);});
+  document.getElementById("skip-intro")?.addEventListener("click",()=>{state.time=FINISHED;updateGreeting(state.time);});
   window.NoelApp = {
     onFrame(cb) {
       frameListeners.push(cb);
@@ -1802,7 +1548,7 @@
       state.paused=false;
       state.time=reducedMotion?FINISHED:0;
       lastFrameMs=performance.now();
-      updateCodeAndGreeting(state.time);
+      updateGreeting(state.time);
     },
     toggleGalaxy,
     replay,
@@ -1816,7 +1562,7 @@
     if (typeof opts.paused === "boolean") state.paused = opts.paused;
     if (typeof opts.scatter === "number") setScatterTarget(opts.scatter, true);
     greetingPanelEl.classList.add("instant-reveal");
-    updateCodeAndGreeting(state.time);
+    updateGreeting(state.time);
     drawFrame();
   };
 
@@ -1824,7 +1570,7 @@
     e.preventDefault();
     stage.classList.add("postcard");
     state.time=FINISHED;
-    updateCodeAndGreeting(state.time);
+    updateGreeting(state.time);
   });
   canvas.addEventListener("webglcontextrestored",()=>location.reload());
   const initParams = new URLSearchParams(window.location.search);
@@ -1847,6 +1593,6 @@
     if (Number.isFinite(sVal)) setScatterTarget(sVal, true);
   }
 
-  updateCodeAndGreeting(state.time);
+  updateGreeting(state.time);
   requestAnimationFrame(tick);
 })();
